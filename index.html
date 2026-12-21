@@ -1274,6 +1274,198 @@
       height: 18px;
       flex-shrink: 0;
     }
+    /* ===== ADMIN ARTIST ID CARD MODAL ===== */
+    .kv-id-card-wrap {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+      padding: 0.35rem 0;
+    }
+    .kv-id-card {
+      width: 460px;
+      max-width: 100%;
+      background: #FFFFFF;
+      border: 3px double #C89B3C;
+      outline: 1.5px solid #0B1938;
+      outline-offset: -7px;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      font-family: 'Hind Siliguri', 'Noto Serif Bengali', sans-serif;
+      color: #162136;
+      box-shadow: 0 12px 30px rgba(11, 25, 56, 0.14);
+    }
+    .kv-id-accent {
+      height: 5px;
+      background: linear-gradient(90deg, #3B49DF, #8B2FC9, #F4C430, #059669);
+    }
+    .kv-id-wm {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .kv-id-wm img,
+    .kv-id-wm svg {
+      width: 190px;
+      max-width: 55%;
+      opacity: 0.06;
+      object-fit: contain;
+    }
+    .kv-id-inner {
+      position: relative;
+      z-index: 2;
+    }
+    .kv-id-head {
+      background: linear-gradient(135deg, #071326, #0B1938 60%, #152D57);
+      color: #FFFFFF;
+      padding: 0.9rem 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      border-bottom: 3px solid #D4AF37;
+    }
+    .kv-id-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .kv-id-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      border: 1.5px solid #F4C430;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .kv-id-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .kv-id-badge {
+      background: #D4AF37;
+      color: #0B1938;
+      padding: 0.22rem 0.62rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.7rem;
+      letter-spacing: 0.8px;
+      white-space: nowrap;
+    }
+    .kv-id-body {
+      padding: 1.05rem 1.15rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.9rem;
+    }
+    .kv-id-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .kv-id-code {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #3B49DF;
+      background: #EEF0FF;
+      border: 1px solid #C7CCFF;
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+      margin-bottom: 0.25rem;
+    }
+    .kv-id-name {
+      font-size: 1.38rem;
+      font-weight: 700;
+      color: #0B1938;
+      line-height: 1.2;
+      margin: 2px 0;
+    }
+    .kv-id-pen {
+      font-size: 0.84rem;
+      color: #B45309;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+    }
+    .kv-id-depts {
+      margin: 0.45rem 0 0.55rem;
+      font-size: 0.78rem;
+      line-height: 1.7;
+    }
+    .card-dept-pill {
+      display: inline-block;
+      background: #FFF6DF;
+      color: #8A6508;
+      border: 1px solid #E8D298;
+      padding: 0.05rem 0.48rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin: 1px 2px;
+    }
+    .kv-id-meta {
+      font-size: 0.78rem;
+      color: #334155;
+      display: grid;
+      gap: 0.2rem;
+    }
+    .kv-id-meta strong {
+      color: #0B1938;
+    }
+    .kv-id-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+    .kv-id-qr {
+      width: 78px;
+      height: 78px;
+      padding: 5px;
+      border: 1.5px solid #E3DAC3;
+      border-radius: 8px;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #0B1938;
+      text-align: center;
+    }
+    .kv-id-seal {
+      width: 58px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .kv-id-seal img,
+    .kv-id-seal svg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .kv-id-foot {
+      background: #FAF8F3;
+      border-top: 1.5px dashed #D8CBA8;
+      padding: 0.48rem 1.15rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      color: #4B576E;
+    }
   </style>
 </head>
 <body>
@@ -1987,6 +2179,66 @@
         <button type="submit" class="btn btn-gold"><i data-lucide="check"></i> Create &amp; Get Sign Link</button>
       </div>
     </form>
+  </div>
+</div>
+<!-- OFFICIAL ARTIST ID CARD MODAL -->
+<div class="modal-backdrop hidden" id="artistIdCardModal">
+  <div class="modal-box" style="max-width:540px;">
+    <div class="sec-head">
+      <strong class="serif" style="font-size:1.05rem;">Official Artist ID Card</strong>
+      <button class="btn btn-ghost btn-sm btn-icon" onclick="closeModal('artistIdCardModal')"><i data-lucide="x"></i></button>
+    </div>
+
+    <div class="kv-id-card-wrap">
+      <div class="kv-id-card" id="artistIdCardEl">
+        <div class="kv-id-wm" id="cardWatermarkSlot"></div>
+        <div class="kv-id-inner">
+          <div class="kv-id-accent"></div>
+
+          <div class="kv-id-head">
+            <div class="kv-id-brand">
+              <div class="kv-id-logo" id="cardLogoSlot"></div>
+              <div>
+                <div class="serif" style="color:#F4C430; font-size:1.2rem; font-weight:700; line-height:1.1;">KothaVerse</div>
+                <div class="serif" id="cardMottoText" style="font-size:0.72rem; color:#E8DEC2; font-style:italic;">শব্দের পরিপাটে, মনের আলাপন</div>
+              </div>
+            </div>
+            <span class="kv-id-badge">ARTIST ID</span>
+          </div>
+
+          <div class="kv-id-body">
+            <div class="kv-id-info">
+              <div class="kv-id-code" id="cardArtistCode">KV-000</div>
+              <div class="kv-id-name serif" id="cardFullName">Artist Name</div>
+              <div class="kv-id-pen hidden" id="cardPenName"></div>
+              <div class="kv-id-depts" id="cardDeptsRow"></div>
+              <div class="kv-id-meta">
+                <div><strong>পেশা:</strong> <span id="cardProfession">—</span></div>
+                <div><strong>রক্তের গ্রুপ:</strong> <span id="cardBlood" style="color:#B91C1C; font-weight:700;">উল্লেখ নেই</span></div>
+                <div><strong>ফোন:</strong> <span id="cardPhone">—</span></div>
+                <div><strong>ঠিকানা:</strong> <span id="cardAddress">—</span></div>
+              </div>
+            </div>
+
+            <div class="kv-id-side">
+              <div class="kv-id-qr" id="cardQrSlot"></div>
+              <div class="kv-id-seal" id="cardSealSlot"></div>
+            </div>
+          </div>
+
+          <div class="kv-id-foot">
+            <span><strong>KothaVerse</strong> Official Member</span>
+            <span id="cardRegTime">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-1 flex-wrap mt-2">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('artistIdCardModal')">Close</button>
+      <button class="btn btn-primary btn-sm" id="btnDownloadPng" onclick="downloadArtistCard('png')"><i data-lucide="download"></i> Download PNG</button>
+      <button class="btn btn-gold btn-sm" id="btnDownloadJpg" onclick="downloadArtistCard('jpg')"><i data-lucide="image"></i> Download JPG</button>
+    </div>
   </div>
 </div>
 
@@ -3761,51 +4013,152 @@
     renderIcons();
   }
 
-  async function downloadArtistIdCard(artistId) {
-    const a = state.artists.find(x => x.id === artistId); if (!a) return;
-    const logo = state.widgets.settings?.official_logo_url || '';
-    const seal = state.widgets.settings?.official_seal_url || '';
-    const motto = state.widgets.settings?.literary_motto || 'শব্দের পরিপাটে, মনের আলাপন';
-    const stage = document.getElementById('offscreenStage');
+  let activeIdCardCode = '';
 
-    stage.innerHTML = `
-      <div style="width:450px; background:#FFFFFF; border:3px double #C89B3C; outline:1.5px solid #0B1938; outline-offset:-7px; border-radius:12px; overflow:hidden; position:relative; font-family:'Hind Siliguri',sans-serif;">
-        ${watermarkHTML(logo)}
-        <div style="position:relative; z-index:2;">
-          <div style="height:5px; background:linear-gradient(90deg,#3B49DF,#8B2FC9,#F4C430,#059669);"></div>
-          <div style="background:#0B1938; color:#fff; padding:0.95rem 1.2rem; display:flex; align-items:center; justify-content:space-between; border-bottom:3px solid #F4C430;">
-            <div style="display:flex; align-items:center; gap:0.65rem;">
-              ${logo ? `<img src="${esc(logo)}" style="width:42px;height:42px;border-radius:8px;border:1.5px solid #F4C430;object-fit:cover;background:#fff;" />` : ''}
-              <div><div class="serif" style="color:#F4C430; font-size:1.25rem; font-weight:700; line-height:1.1;">KothaVerse</div><div style="font-size:0.69rem; color:#CBD5E1; font-style:italic;">${esc(motto)}</div></div>
-            </div>
-            <span style="background:#F4C430; color:#0B1938; padding:0.2rem 0.6rem; border-radius:999px; font-weight:700; font-size:0.72rem;">ARTIST ID</span>
-          </div>
-          <div style="padding:1.25rem; display:flex; justify-content:space-between; align-items:center; gap:1rem;">
-            <div>
-              <div style="font-size:0.75rem; color:#3B49DF; font-weight:700;">${esc(a.artist_code)}</div>
-              <h2 class="serif" style="font-size:1.45rem; color:#0B1938; margin:2px 0;">${esc(a.full_name)}</h2>
-              ${a.pen_name ? `<div style="font-size:0.86rem; color:#B45309; font-weight:600;">ছদ্মনাম: ${esc(a.pen_name)}</div>` : ''}
-              <div style="margin-top:0.5rem; font-size:0.8rem; color:#334155;">
-                <div><strong>বিভাগ:</strong> ${(a.departments || []).join(', ') || 'Member'}</div>
-                <div><strong>পেশা:</strong> ${esc(a.profession || '—')} ${a.blood_group ? `• <strong style="color:#E11D48;">${esc(a.blood_group)}</strong>` : ''}</div>
-              </div>
-            </div>
-            <div style="text-align:center;">
-              <div class="id-qr-slot" style="padding:5px; border:1.5px solid #ECE7DA; border-radius:8px; background:#fff;"></div>
-              ${seal ? `<img src="${esc(seal)}" style="width:36px;height:36px;object-fit:contain;margin-top:4px;" />` : ''}
-            </div>
-          </div>
-          <div style="background:#FFFDF8; border-top:1.5px dashed #DCD2BC; padding:0.5rem 1.2rem; display:flex; justify-content:space-between; font-size:0.71rem; color:#4B576E;">
-            <span>KothaVerse Official Member</span><span>Issued: ${formatDate(new Date().toISOString().slice(0,10))}</span>
-          </div>
-        </div>
-      </div>`;
+  function getInlineLogoSvg(size = 32) {
+    return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" fill="none">
+      <path d="M12 24 C12 24 25 19 40 28 C55 19 68 24 68 24 L68 58 C68 58 55 53 40 62 C25 53 12 58 12 58 Z" stroke="#C89B3C" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M40 28 L40 62" stroke="#0B1938" stroke-width="2.6"/>
+      <path d="M56 12 C48 15 42 22 40 34 C48 32 55 25 56 12 Z" stroke="#0B1938" stroke-width="2.4" stroke-linejoin="round"/>
+    </svg>`;
+  }
 
-    new QRCode(stage.querySelector('.id-qr-slot'), { text: `KothaVerse | ${a.artist_code} | ${a.full_name}`, width: 72, height: 72, colorDark: '#0B1938', colorLight: '#FFFFFF' });
-    await new Promise(r => setTimeout(r, 120));
-    const c = await html2canvas(stage.firstElementChild, { scale: 2, backgroundColor: '#FFFFFF' });
-    const l = document.createElement('a'); l.download = `KothaVerse_ID_${a.artist_code}.jpg`; l.href = c.toDataURL('image/jpeg', 0.95); l.click();
-    stage.innerHTML = ''; toast(`Artist ID Card JPG ডাউনলোড হয়েছে!`);
+  function getInlineWatermarkSvg() {
+    return `<svg viewBox="0 0 220 220" width="180" height="180" fill="none">
+      <circle cx="110" cy="110" r="96" stroke="#C89B3C" stroke-width="3" stroke-dasharray="6 4"/>
+      <text x="110" y="116" text-anchor="middle" font-size="24" font-weight="700" fill="#0B1938" letter-spacing="2">KOTHAVERSE</text>
+    </svg>`;
+  }
+
+  function getInlineSealSvg() {
+    return `<svg viewBox="0 0 110 110" width="58" height="58" fill="none">
+      <circle cx="55" cy="55" r="50" stroke="#C89B3C" stroke-width="2.2" stroke-dasharray="4 2.5"/>
+      <circle cx="55" cy="55" r="43" stroke="#0B1938" stroke-width="2.2"/>
+      <text x="55" y="27" text-anchor="middle" font-size="8" fill="#0B1938" font-weight="700" letter-spacing="1.2">KOTHAVERSE</text>
+      <text x="55" y="54" text-anchor="middle" font-size="9" fill="#C89B3C" font-weight="700">OFFICIAL</text>
+      <text x="55" y="67" text-anchor="middle" font-size="8.5" fill="#0B1938" font-weight="700">SEAL</text>
+      <text x="55" y="90" text-anchor="middle" font-size="6.8" fill="#4E5D75" font-weight="600">VERIFIED</text>
+    </svg>`;
+  }
+
+  function downloadArtistIdCard(artistId) {
+    const a = state.artists.find(x => x.id === artistId);
+    if (!a) return toast('Artist data pawa jayni.');
+    renderArtistIdCard(a.artist_code, a);
+    openModal('artistIdCardModal');
+  }
+
+  function renderArtistIdCard(artistCode, payload) {
+    activeIdCardCode = artistCode || 'Artist';
+    const settings = state.widgets?.settings || {};
+    const logoUrl = settings.official_logo_url || '';
+    const sealUrl = settings.official_seal_url || '';
+    const motto = settings.literary_motto || 'শব্দের পরিপাটে, মনের আলাপন';
+
+    const corsAttr = u => (/^https?:\/\//i.test(u) ? 'crossorigin="anonymous"' : '');
+
+    // Logo, Watermark & Official Seal
+    document.getElementById('cardLogoSlot').innerHTML = logoUrl
+      ? `<img src="${esc(logoUrl)}" alt="Logo" ${corsAttr(logoUrl)} onerror="this.parentElement.innerHTML=getInlineLogoSvg(32)" />`
+      : getInlineLogoSvg(32);
+
+    document.getElementById('cardMottoText').textContent = motto;
+
+    document.getElementById('cardWatermarkSlot').innerHTML = logoUrl
+      ? `<img src="${esc(logoUrl)}" alt="Watermark" ${corsAttr(logoUrl)} onerror="this.parentElement.innerHTML=getInlineWatermarkSvg()" />`
+      : getInlineWatermarkSvg();
+
+    document.getElementById('cardSealSlot').innerHTML = sealUrl
+      ? `<img src="${esc(sealUrl)}" alt="Official Seal" ${corsAttr(sealUrl)} onerror="this.parentElement.innerHTML=getInlineSealSvg()" />`
+      : getInlineSealSvg();
+
+    // Text Details
+    document.getElementById('cardArtistCode').textContent = artistCode || '—';
+    document.getElementById('cardFullName').textContent = payload.full_name || '—';
+
+    const penEl = document.getElementById('cardPenName');
+    if (payload.pen_name) {
+      penEl.textContent = `ছদ্মনাম: ${payload.pen_name}`;
+      penEl.classList.remove('hidden');
+    } else {
+      penEl.classList.add('hidden');
+    }
+
+    const depts = Array.isArray(payload.departments) && payload.departments.length
+      ? payload.departments
+      : ['Member'];
+    document.getElementById('cardDeptsRow').innerHTML = '<strong>বিভাগ:</strong> ' + depts
+      .map(name => `<span class="card-dept-pill">${esc(name)}</span>`)
+      .join(' ');
+
+    document.getElementById('cardProfession').textContent = payload.profession || '—';
+    const isDonor = Boolean(payload.is_ready_blood_donor || payload.blood_donate_available);
+    const bloodLabel = payload.blood_group
+      ? `${payload.blood_group}${isDonor ? ' (১৮+ রক্তদাতা ✓)' : ''}`
+      : 'উল্লেখ নেই';
+    document.getElementById('cardBlood').textContent = bloodLabel;
+    document.getElementById('cardPhone').textContent = payload.phone || '—';
+    document.getElementById('cardAddress').textContent = payload.current_address || '—';
+
+    const refDate = payload.created_at ? new Date(payload.created_at) : new Date();
+    const dt = isNaN(refDate) ? new Date() : refDate;
+    document.getElementById('cardRegTime').textContent =
+      `${dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} • ${dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
+
+    // Real QR Code with Safe Fallback
+    const qrSlot = document.getElementById('cardQrSlot');
+    qrSlot.innerHTML = '';
+    try {
+      if (window.QRCode && typeof window.QRCode === 'function') {
+        new window.QRCode(qrSlot, {
+          text: `KothaVerse Artist | ${artistCode} | ${payload.full_name}`,
+          width: 66,
+          height: 66,
+          colorDark: '#0B1938',
+          colorLight: '#FFFFFF'
+        });
+      } else {
+        qrSlot.textContent = artistCode;
+      }
+    } catch (_) {
+      qrSlot.textContent = artistCode;
+    }
+  }
+
+  async function downloadArtistCard(format) {
+    const el = document.getElementById('artistIdCardEl');
+    if (!el) return;
+
+    if (!window.html2canvas || typeof window.html2canvas !== 'function') {
+      return toast('ডাউনলোড লাইব্রেরি লোড হয়নি। ইন্টারনেট চেক করে আবার চেষ্টা করুন।');
+    }
+
+    const btnId = format === 'png' ? 'btnDownloadPng' : 'btnDownloadJpg';
+    const btn = document.getElementById(btnId);
+    const oldHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = 'তৈরি হচ্ছে...';
+
+    try {
+      const canvas = await window.html2canvas(el, {
+        scale: 2,
+        backgroundColor: '#FFFFFF',
+        useCORS: true,
+        logging: false
+      });
+      const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+      const link = document.createElement('a');
+      link.download = `KothaVerse_ID_${activeIdCardCode}.${format}`;
+      link.href = canvas.toDataURL(mime, 0.95);
+      link.click();
+      toast(`Artist ID Card (${format.toUpperCase()}) ডাউনলোড হয়েছে!`);
+    } catch (err) {
+      toast('কার্ড ডাউনলোড করা যায়নি: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = oldHtml;
+      renderIcons();
+    }
   }
 
   function openArtistModal(artistId = null) {

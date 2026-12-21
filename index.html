@@ -1013,11 +1013,11 @@
       <button class="nav-item" data-tab="sheets" onclick="openTab('sheets')"><span class="nav-item-left"><i data-lucide="printer" style="color:var(--gold-deep);"></i> Sheet Studio</span></button>
       <button class="nav-item" data-tab="blood" onclick="openTab('blood')"><span class="nav-item-left"><i data-lucide="droplets" style="color:var(--crimson);"></i> Blood 18+</span></button>
       <button class="nav-item hidden" id="lettersNavBtn" data-tab="letters" onclick="openTab('letters')"><span class="nav-item-left"><i data-lucide="file-signature" style="color:var(--plum);"></i> Special Letters</span></button>
-      <button class="nav-btn admin-only hidden" onclick="openTab('panelMembers'); loadPanelMembers();">
-  <i data-lucide="user-cog"></i><span>Panel Members</span>
+      <button class="nav-btn admin-only hidden" data-tab="panelMembers" onclick="openTab('panelMembers'); loadPanelMembers();">
+  <i data-lucide="user-cog" style="color:#0D9488;"></i><span>Panel Members</span>
 </button>
-<button class="nav-btn admin-only hidden" onclick="openTab('agreements'); loadPanelMembers(); loadAgreements();">
-  <i data-lucide="file-signature"></i><span>Agreements</span>
+<button class="nav-btn admin-only hidden" data-tab="agreements" onclick="openTab('agreements'); loadPanelMembers(); loadAgreements();">
+  <i data-lucide="file-signature" style="color:#3B49DF;"></i><span>Agreements</span>
 </button>
       <button class="nav-item hidden" id="adminNavBtn" data-tab="admin" onclick="openTab('admin')"><span class="nav-item-left"><i data-lucide="shield-check" style="color:var(--navy);"></i> Admin</span></button>
     </nav>

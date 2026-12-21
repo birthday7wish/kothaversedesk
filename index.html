@@ -828,6 +828,20 @@
     @keyframes kvRuleExpand { to { transform: scaleX(1); } }
     @keyframes kvFadeUp { to { opacity: 1; transform: translateY(0); } }
     @keyframes kvBarFill { to { width: 100%; } }
+    #agPrintSheet { display: none; }
+    @media print {
+      body.kv-printing-ag > *:not(#agPrintSheet) { display: none !important; }
+      body.kv-printing-ag { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      body.kv-printing-ag #agPrintSheet {
+        display: block !important;
+        width: 100%;
+        font-family: 'Noto Serif Bengali', 'Hind Siliguri', serif;
+        color: #162136;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      @page { size: A4 portrait; margin: 10mm; }
+    }
   </style>
 </head>
 <body>
@@ -999,6 +1013,12 @@
       <button class="nav-item" data-tab="sheets" onclick="openTab('sheets')"><span class="nav-item-left"><i data-lucide="printer" style="color:var(--gold-deep);"></i> Sheet Studio</span></button>
       <button class="nav-item" data-tab="blood" onclick="openTab('blood')"><span class="nav-item-left"><i data-lucide="droplets" style="color:var(--crimson);"></i> Blood 18+</span></button>
       <button class="nav-item hidden" id="lettersNavBtn" data-tab="letters" onclick="openTab('letters')"><span class="nav-item-left"><i data-lucide="file-signature" style="color:var(--plum);"></i> Special Letters</span></button>
+      <button class="nav-btn admin-only hidden" onclick="openTab('panelMembers'); loadPanelMembers();">
+  <i data-lucide="user-cog"></i><span>Panel Members</span>
+</button>
+<button class="nav-btn admin-only hidden" onclick="openTab('agreements'); loadPanelMembers(); loadAgreements();">
+  <i data-lucide="file-signature"></i><span>Agreements</span>
+</button>
       <button class="nav-item hidden" id="adminNavBtn" data-tab="admin" onclick="openTab('admin')"><span class="nav-item-left"><i data-lucide="shield-check" style="color:var(--navy);"></i> Admin</span></button>
     </nav>
 
@@ -1403,6 +1423,136 @@
           </div>
         </div>
       </section>
+      <!-- PANEL MEMBERS TAB -->
+<section id="tab-panelMembers" class="tab-panel hidden">
+  <div class="sec-head">
+    <span class="sec-title serif"><span class="ic ic-indigo"><i data-lucide="user-cog"></i></span> Panel Members (PR / Admin / Dept Head)</span>
+    <div class="flex gap-1 flex-wrap">
+      <button class="btn btn-ghost btn-sm" onclick="loadPanelMembers()"><i data-lucide="refresh-cw"></i> Refresh</button>
+      <button class="btn btn-gold btn-sm" onclick="openPanelMemberModal()"><i data-lucide="user-plus"></i> Add Panel Member</button>
+    </div>
+  </div>
+  <div class="row-list" id="panelMembersList"></div>
+</section>
+
+<!-- AGREEMENTS TAB -->
+<section id="tab-agreements" class="tab-panel hidden">
+  <div class="sec-head">
+    <span class="sec-title serif"><span class="ic ic-indigo"><i data-lucide="file-signature"></i></span> Panel Member Agreements</span>
+    <div class="flex gap-1 flex-wrap">
+      <button class="btn btn-ghost btn-sm" onclick="loadAgreements()"><i data-lucide="refresh-cw"></i> Refresh</button>
+      <button class="btn btn-gold btn-sm" onclick="openAgreementModal()"><i data-lucide="plus"></i> Generate Agreement</button>
+    </div>
+  </div>
+  <div class="row-list" id="agreementsList"></div>
+</section>
+
+<!-- ADD / EDIT PANEL MEMBER MODAL -->
+<div class="modal-backdrop hidden" id="panelMemberModal">
+  <div class="modal-box" style="max-width:520px;">
+    <div class="sec-head">
+      <strong class="serif" id="pmModalTitle" style="font-size:1.05rem;">Add Panel Member</strong>
+      <button class="btn btn-ghost btn-sm btn-icon" onclick="closeModal('panelMemberModal')"><i data-lucide="x"></i></button>
+    </div>
+    <form onsubmit="handleSavePanelMember(event)" class="grid gap-1">
+      <input type="hidden" id="pmEditId" />
+      <div>
+        <label class="text-xs font-semibold">Official Full Name (First Name + Surname, English recommended) *</label>
+        <input id="pmFullName" required placeholder="e.g. Suman Kumar Roy" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.6rem;">
+        <div>
+          <label class="text-xs font-semibold">Mobile Number (10 digit) *</label>
+          <input id="pmPhone" type="tel" required placeholder="e.g. 9876543210" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold">Date of Birth (Login er jonyo) *</label>
+          <input id="pmDob" type="date" required />
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.6rem;">
+        <div>
+          <label class="text-xs font-semibold">Panel Role *</label>
+          <select id="pmRole" required>
+            <option value="PR Member">PR Member (KV-PR-...)</option>
+            <option value="Admin Panel Member">Admin Panel Member (KV-ADM-...)</option>
+            <option value="Department Head">Department Head (KV-DH-...)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold">Department / Wing</label>
+          <input id="pmDept" placeholder="e.g. PR Desk / Abritti" />
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-semibold">Link Existing Portal Account (Optional)</label>
+        <select id="pmPortalUserSelect">
+          <option value="">-- No link / Standalone --</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-1 mt-1">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('panelMemberModal')">Cancel</button>
+        <button type="submit" class="btn btn-gold"><i data-lucide="check"></i> Save Panel Member</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- GENERATE AGREEMENT MODAL -->
+<div class="modal-backdrop hidden" id="agreementModal">
+  <div class="modal-box" style="max-width:650px;">
+    <div class="sec-head">
+      <strong class="serif" style="font-size:1.05rem;">Generate Panel Agreement</strong>
+      <button class="btn btn-ghost btn-sm btn-icon" onclick="closeModal('agreementModal')"><i data-lucide="x"></i></button>
+    </div>
+    <form onsubmit="handleCreateAgreement(event)" class="grid gap-1">
+      <label class="text-xs font-semibold">Select Panel Member (PR / Admin / Dept Head) *</label>
+      <select id="agPmSelect" required onchange="applyRolePreset()">
+        <option value="">-- Choose Panel Member --</option>
+      </select>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.6rem;">
+        <div>
+          <label class="text-xs font-semibold">Template Preset</label>
+          <select id="agPreset" onchange="applyPresetByKey()">
+            <option value="pr">PR Member Confidentiality</option>
+            <option value="depthead">Dept Head Governance</option>
+            <option value="admin">Admin Panel Access Policy</option>
+            <option value="custom">Custom / Blank</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold">Valid Until (optional)</label>
+          <input type="date" id="agValidUntil" />
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-semibold">Agreement Title *</label>
+        <input id="agTitle" required />
+      </div>
+      <div>
+        <label class="text-xs font-semibold">Agreement Terms &amp; Body *</label>
+        <textarea id="agBody" rows="7" required></textarea>
+      </div>
+      <div class="flex justify-end gap-1 mt-1">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('agreementModal')">Cancel</button>
+        <button type="submit" class="btn btn-gold"><i data-lucide="check"></i> Create &amp; Get Sign Link</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- REVIEW / AUDIT / PRINT MODAL -->
+<div class="modal-backdrop hidden" id="agReviewModal">
+  <div class="modal-box" style="max-width:700px;">
+    <div class="sec-head">
+      <strong class="serif" style="font-size:1.05rem;">Agreement Review &amp; Audit</strong>
+      <button class="btn btn-ghost btn-sm btn-icon" onclick="closeModal('agReviewModal')"><i data-lucide="x"></i></button>
+    </div>
+    <div id="agReviewBody"></div>
+  </div>
+</div>
+
+<div id="agPrintSheet"></div>
     </main>
   </div>
 
@@ -3954,6 +4104,396 @@
     if (kvSplashInterval) clearInterval(kvSplashInterval);
     sp.classList.add('kv-hide');
     setTimeout(() => sp.remove(), 750);
+  }
+  // =========================================================================
+  // ADMIN: PANEL MEMBERS & AGREEMENT REVIEW WORKFLOW
+  // =========================================================================
+  const AGREEMENT_PORTAL_URL = new URL('agreement.html', window.location.href).href;
+
+  const KV_ROLE_PRESETS = {
+    pr: {
+      title: 'KothaVerse PR Member Confidentiality & Conduct Agreement',
+      body: `1. Porichoy o Dayitwo: Ami svecchay KothaVerse PR Member hisebe kaj korte shommoto ebong amar official tothyo (Name, Mobile, DOB) shotyo.\n\n2. Data Goponiyota: Member, Artist ba Guest-der phone number, DOB, address o baki personal tothyo kokhonoi kono third party ba public group-e share korbo na.\n\n3. Official Communication: Shob somoy KothaVerse-er morjada, somman o nirdhito guideline mene jogajog korbo.\n\n4. Digital Record: Ei agreement-e amar uploaded swakkhor, IP address, Device ID o verification timestamp KothaVerse official record hisebe songrokkhito thakbe.`
+    },
+    depthead: {
+      title: 'KothaVerse Department Head Governance & Data Privacy Agreement',
+      body: `1. Access Surokkha: KothaVerse Desk-er amar login credentials ami kokhonoi onno kauke share korbo na.\n\n2. Artist & Blood 18+ Privacy: Portal-e thaka shokol personal tothyo shudhumatro official o joruri kajer jonyo byabohar korbo.\n\n3. Work ID, Handoff o Credit: Proti kaj Work ID o Drive link soho forward korbo ebong protiti shilpir sothik credit o IG collab nishchit korbo.\n\n4. Handover Shorto: Dayitwo chharar aage Admin-er kache shokol pending file o task bujhiye dite ami baddho.`
+    },
+    admin: {
+      title: 'KothaVerse Admin Panel Member Access & Accountability Agreement',
+      body: `1. Administrative Integrity: Admin Panel access shudhumatro KothaVerse-er boidho porichalona o nirdharito kajer jonyoi byabohar korbo.\n\n2. Zero Data Leak: Database, member record, agreements ba internal policy baire prokash kora jabe na.\n\n3. Audit Responsibility: Amar dara neowa protiti administrative action ebong signature approval activity log-e record thakbe.`
+    },
+    custom: { title: '', body: '' }
+  };
+
+  let pmCache = [];
+  let agCache = [];
+  let agCurrentReview = null;
+
+  function safeImgSrc(u) {
+    const s = String(u || '').trim();
+    if (/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(s)) return s;
+    if (/^https?:\/\//i.test(s)) return s;
+    return '';
+  }
+
+  async function loadPanelMembers() {
+    const host = document.getElementById('panelMembersList');
+    if (host) host.innerHTML = '<div class="row-item text-sm text-muted">Loading panel members...</div>';
+    try {
+      pmCache = await rpc('api_get_panel_members', { p_token: state.token }) || [];
+      if (!host) return;
+      if (!pmCache.length) {
+        host.innerHTML = '<div class="row-item text-sm text-muted">Ekhono kono Panel Member (PR / Admin / Dept Head) add kora hoyni.</div>';
+        return;
+      }
+      host.innerHTML = pmCache.map((m, idx) => {
+        const active = m.status === 'Active';
+        return `
+          <div class="row-item" style="--row-color:${active ? 'var(--indigo)' : 'var(--crimson)'}; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
+            <div>
+              <div class="flex items-center gap-1 flex-wrap">
+                <strong class="serif">${esc(m.full_name)}</strong>
+                <span class="pill p-indigo">${esc(m.member_code)}</span>
+                <span class="pill p-gold">${esc(m.role)}</span>
+                <span class="pill ${active ? 'p-emerald' : 'p-crimson'}">${esc(m.status)}</span>
+              </div>
+              <div class="text-xs text-muted" style="margin-top:0.2rem;">
+                Mobile: ${esc(m.phone)} • DOB: ${esc(m.dob)}${m.department_name ? ` • ${esc(m.department_name)}` : ''} • Verified Agr: ${m.verified_count || 0}/${m.agreement_count || 0}
+              </div>
+            </div>
+            <div class="flex gap-1 flex-wrap">
+              <button class="btn btn-gold btn-sm" onclick="openAgreementModal('${m.id}')"><i data-lucide="file-plus"></i> Agreement</button>
+              <button class="btn btn-ghost btn-sm" onclick="editPanelMember(${idx})"><i data-lucide="edit-2"></i> Edit</button>
+              <button class="btn btn-ghost btn-sm" onclick="togglePmStatus(${idx})">${active ? 'Suspend' : 'Activate'}</button>
+            </div>
+          </div>`;
+      }).join('');
+      renderIcons();
+    } catch (err) {
+      if (host) host.innerHTML = `<div class="row-item text-sm" style="color:var(--crimson);">${esc(err.message)}</div>`;
+    }
+  }
+
+  async function openPanelMemberModal(editItem = null) {
+    document.getElementById('pmEditId').value = editItem ? editItem.id : '';
+    document.getElementById('pmModalTitle').textContent = editItem ? `Edit Panel Member (${editItem.member_code})` : 'Add Panel Member';
+    document.getElementById('pmFullName').value = editItem ? editItem.full_name : '';
+    document.getElementById('pmPhone').value = editItem ? editItem.phone : '';
+    document.getElementById('pmDob').value = editItem ? editItem.dob : '';
+    document.getElementById('pmRole').value = editItem ? editItem.role : 'PR Member';
+    document.getElementById('pmDept').value = editItem ? (editItem.department_name || '') : '';
+
+    const linkSel = document.getElementById('pmPortalUserSelect');
+    linkSel.innerHTML = '<option value="">-- No link / Standalone --</option>';
+    try {
+      const users = await rpc('api_get_portal_users_for_link', { p_token: state.token }) || [];
+      linkSel.innerHTML += users.map(u => `<option value="${esc(u.id)}">${esc(u.full_name)} (${esc(u.role)})</option>`).join('');
+      if (editItem && editItem.portal_user_id) linkSel.value = editItem.portal_user_id;
+    } catch { /* optional link */ }
+
+    openModal('panelMemberModal');
+    renderIcons();
+  }
+
+  function editPanelMember(idx) {
+    const m = pmCache[idx];
+    if (m) openPanelMemberModal(m);
+  }
+
+  async function handleSavePanelMember(e) {
+    e.preventDefault();
+    const payload = {
+      id: document.getElementById('pmEditId').value || null,
+      full_name: document.getElementById('pmFullName').value.trim(),
+      phone: document.getElementById('pmPhone').value.trim(),
+      dob: document.getElementById('pmDob').value,
+      role: document.getElementById('pmRole').value,
+      department_name: document.getElementById('pmDept').value.trim(),
+      portal_user_id: document.getElementById('pmPortalUserSelect').value || null
+    };
+    try {
+      const res = await rpc('api_save_panel_member', { p_token: state.token, p_payload: payload });
+      toast(`Saved! Member ID: ${res.member_code}`);
+      closeModal('panelMemberModal');
+      await loadPanelMembers();
+    } catch (err) {
+      toast(err.message || 'Panel Member save fail hoyeche.');
+    }
+  }
+
+  async function togglePmStatus(idx) {
+    const m = pmCache[idx];
+    if (!m) return;
+    const next = m.status === 'Active' ? 'Suspended' : 'Active';
+    if (!confirm(`${m.full_name} (${m.member_code})-ke ${next} korben?`)) return;
+    await rpc('api_toggle_panel_member_status', { p_token: state.token, p_id: m.id, p_status: next });
+    toast(`Status updated: ${next}`);
+    await loadPanelMembers();
+  }
+
+  async function openAgreementModal(preselectPmId = '') {
+    if (!pmCache.length) await loadPanelMembers();
+    const sel = document.getElementById('agPmSelect');
+    sel.innerHTML = '<option value="">-- Choose Panel Member --</option>' +
+      pmCache.filter(m => m.status === 'Active').map(m =>
+        `<option value="${esc(m.id)}">${esc(m.member_code)} — ${esc(m.full_name)} [${esc(m.role)}]</option>`
+      ).join('');
+    document.getElementById('agValidUntil').value = '';
+    if (preselectPmId) sel.value = preselectPmId;
+    applyRolePreset();
+    openModal('agreementModal');
+    renderIcons();
+  }
+
+  function applyRolePreset() {
+    const pmId = document.getElementById('agPmSelect').value;
+    const m = pmCache.find(x => String(x.id) === String(pmId));
+    let key = 'pr';
+    if (m && m.role === 'Department Head') key = 'depthead';
+    else if (m && m.role === 'Admin Panel Member') key = 'admin';
+    document.getElementById('agPreset').value = key;
+    applyPresetByKey();
+  }
+
+  function applyPresetByKey() {
+    const key = document.getElementById('agPreset').value;
+    const p = KV_ROLE_PRESETS[key] || KV_ROLE_PRESETS.custom;
+    document.getElementById('agTitle').value = p.title;
+    document.getElementById('agBody').value = p.body;
+  }
+
+  async function handleCreateAgreement(e) {
+    e.preventDefault();
+    const payload = {
+      panel_member_id: document.getElementById('agPmSelect').value,
+      title: document.getElementById('agTitle').value.trim(),
+      body: document.getElementById('agBody').value.trim(),
+      valid_until: document.getElementById('agValidUntil').value || null
+    };
+    try {
+      const res = await rpc('api_create_agreement', { p_token: state.token, p_payload: payload });
+      toast(`Agreement ${res.agreement_ref} ready for ${res.member_code}!`);
+      closeModal('agreementModal');
+      openTab('agreements');
+      await loadAgreements();
+    } catch (err) {
+      toast(err.message || 'Agreement create fail hoyeche.');
+    }
+  }
+
+  async function loadAgreements() {
+    const host = document.getElementById('agreementsList');
+    if (!host) return;
+    host.innerHTML = '<div class="row-item text-sm text-muted">Loading agreements...</div>';
+    try {
+      agCache = await rpc('api_get_agreements', { p_token: state.token }) || [];
+      if (!agCache.length) {
+        host.innerHTML = '<div class="row-item text-sm text-muted">Ekhono kono panel agreement generate kora hoyni.</div>';
+        return;
+      }
+      host.innerHTML = agCache.map((a, idx) => {
+        const st = a.status;
+        const color = st === 'Verified' ? 'var(--emerald)' : (st === 'Pending Admin Review' ? 'var(--indigo)' : (st === 'Rejected' ? 'var(--crimson)' : 'var(--gold)'));
+        const pillCls = st === 'Verified' ? 'p-emerald' : (st === 'Pending Admin Review' ? 'p-indigo' : (st === 'Rejected' ? 'p-crimson' : 'p-gold'));
+        const digits = String(a.member_phone || '').replace(/[^0-9]/g, '').slice(-10);
+        const signLink = `${AGREEMENT_PORTAL_URL}?id=${encodeURIComponent(a.member_code)}`;
+        const waMsg = st === 'Rejected'
+          ? `*KothaVerse Agreement — Re-upload Request*\nNomoskar ${a.member_name},\nRef: ${a.agreement_ref}\nKaron: ${a.rejection_reason || 'Signature unclear'}\n\nOnugroho kore ei link-e Member ID (${a.member_code}), Mobile Number o Date of Birth diye dhuke sothik signature upload korun:\n${signLink}`
+          : `*KothaVerse Panel Agreement*\nNomoskar ${a.member_name},\nRef: ${a.agreement_ref}\nPanel ID: ${a.member_code}\nRole: ${a.member_role}\n\nLink-e dhuke *Panel ID, Mobile Number o Date of Birth* diye agreement pore signature upload korun:\n${signLink}`;
+
+        return `
+          <div class="row-item" style="--row-color:${color}; align-items:flex-start; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
+            <div style="flex:1; min-width:240px;">
+              <div class="flex items-center gap-1 flex-wrap">
+                <strong class="serif">${esc(a.title)}</strong>
+                <span class="pill ${pillCls}">${esc(st)}</span>
+                <span class="pill p-indigo">${esc(a.agreement_ref)}</span>
+              </div>
+              <div class="text-xs text-muted" style="margin-top:0.2rem;">
+                ${esc(a.member_name)} (${esc(a.member_code)}) • ${esc(a.member_role)} • ${esc(a.member_phone)} • DOB: ${esc(a.member_dob)}
+              </div>
+              ${a.rejection_reason ? `<div class="text-xs" style="color:var(--crimson); margin-top:0.2rem;">Rejected reason: ${esc(a.rejection_reason)}</div>` : ''}
+            </div>
+            <div class="flex gap-1 flex-wrap">
+              <button class="btn btn-ghost btn-sm" onclick="copyAgLink(${idx})"><i data-lucide="link"></i> Link</button>
+              ${(st === 'Pending' || st === 'Rejected') ? `<a class="btn btn-emerald btn-sm" target="_blank" rel="noopener" href="https://wa.me/91${digits}?text=${encodeURIComponent(waMsg)}"><i data-lucide="message-circle"></i> WA</a>` : ''}
+              <button class="btn ${st === 'Pending Admin Review' ? 'btn-gold' : 'btn-ghost'} btn-sm" onclick="openAgReview(${idx})">
+                <i data-lucide="${st === 'Pending Admin Review' ? 'check-square' : 'eye'}"></i> ${st === 'Pending Admin Review' ? 'Review Sign' : 'View / PDF'}
+              </button>
+              <button class="btn btn-crimson btn-sm btn-icon" onclick="deleteAgreement(${idx})"><i data-lucide="trash-2"></i></button>
+            </div>
+          </div>`;
+      }).join('');
+      renderIcons();
+    } catch (err) {
+      host.innerHTML = `<div class="row-item text-sm" style="color:var(--crimson);">${esc(err.message)}</div>`;
+    }
+  }
+
+  function copyAgLink(idx) {
+    const a = agCache[idx];
+    if (!a) return;
+    const url = `${AGREEMENT_PORTAL_URL}?id=${encodeURIComponent(a.member_code)}`;
+    navigator.clipboard.writeText(url).then(() => toast('Sign link copied!'));
+  }
+
+  function openAgReview(idx) {
+    const a = agCache[idx];
+    if (!a) return;
+    agCurrentReview = a;
+    const host = document.getElementById('agReviewBody');
+    const dev = a.device_info || {};
+    const mSig = safeImgSrc(a.signature_data);
+    const admSig = safeImgSrc(a.resolved_admin_sig);
+    const isReview = a.status === 'Pending Admin Review';
+    const isVerified = a.status === 'Verified';
+
+    host.innerHTML = `
+      <div class="text-sm" style="margin-bottom:0.75rem;">
+        <strong class="serif">${esc(a.title)}</strong><br/>
+        <span class="text-xs text-muted">Ref: ${esc(a.agreement_ref)} • Status: <strong>${esc(a.status)}</strong> • Attempts: ${a.submission_count || 0}</span>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; background:#FAF8F3; border:1px solid #E3DAC3; border-radius:8px; padding:0.75rem; margin-bottom:0.75rem;">
+        <div class="text-xs">
+          <strong>Official Registered Name:</strong><br/>${esc(a.member_name)}<br/>
+          <span class="text-muted">ID: ${esc(a.member_code)} • DOB: ${esc(a.member_dob)}</span>
+        </div>
+        <div class="text-xs">
+          <strong>Typed Signature Name:</strong><br/>${esc(a.signature_name || 'Not submitted')}<br/>
+          <span style="color:var(--emerald); font-weight:700;">${a.name_match_passed ? `Initials OK (${esc(a.initial_expected)} = ${esc(a.initial_entered)})` : 'Pending upload'}</span>
+        </div>
+      </div>
+      ${mSig ? `
+        <div style="border:1.5px dashed #C89B3C; background:#fff; border-radius:8px; padding:0.75rem; text-align:center; margin-bottom:0.75rem;">
+          <div class="text-xs text-muted" style="margin-bottom:0.35rem;">Uploaded Handwritten Signature (Official name-er sathe chokhe miliye dekhun)</div>
+          <img src="${mSig}" alt="Uploaded Signature" style="max-height:110px; max-width:100%; object-fit:contain;" />
+        </div>
+      ` : '<div class="text-xs text-muted" style="margin-bottom:0.75rem;">Signature ekhono upload hoyni.</div>'}
+      ${a.submitted_at ? `
+        <div class="text-xs" style="background:#F4F7FC; border-radius:8px; padding:0.65rem; border-left:3px solid #0A1931; margin-bottom:0.75rem; line-height:1.6;">
+          <strong>Submitted:</strong> ${esc(new Date(a.submitted_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))} IST<br/>
+          <strong>Server IP:</strong> ${esc(a.server_ip || '—')}${a.ip_country ? ` (${esc(a.ip_country)})` : ''} • <strong>Device ID:</strong> ${esc(a.device_id || '—')}<br/>
+          <strong>Device:</strong> ${esc(dev.platform || '')} • ${esc(dev.browser || '')} • ${esc(dev.screen || '')}<br/>
+          <strong>FP Hash:</strong> ${esc(a.device_hash || '—')}<br/>
+          <strong>Doc Hash:</strong> ${esc(a.doc_hash || '—')}
+        </div>
+      ` : ''}
+      ${isReview ? `
+        <div style="border-top:1px solid var(--line); padding-top:0.75rem;">
+          <label class="text-xs font-semibold">Reject korle reason likhun (re-upload message-e jabe):</label>
+          <textarea id="agRejectReason" rows="2" placeholder="e.g. Uploaded photo-te signature clear noy / name mismatch" style="margin:0.35rem 0 0.65rem;"></textarea>
+          <div class="flex justify-end gap-1 flex-wrap">
+            <button class="btn btn-crimson btn-sm" onclick="submitAgReview('Reject')"><i data-lucide="x-circle"></i> Reject &amp; Re-upload</button>
+            <button class="btn btn-emerald btn-sm" onclick="submitAgReview('Verify')"><i data-lucide="badge-check"></i> Approve &amp; Verify (Lock PDF)</button>
+          </div>
+        </div>
+      ` : ''}
+      ${isVerified ? `
+        <div class="flex items-center justify-between gap-1 flex-wrap" style="border-top:1px solid var(--line); padding-top:0.75rem;">
+          <span class="text-xs" style="color:var(--emerald); font-weight:700;">Verified by ${esc(a.resolved_admin_name)} ${admSig ? '(Admin sign attached)' : '(Warning: Admin profile signature missing!)'}</span>
+          <button class="btn btn-gold btn-sm" onclick="printVerifiedAgreementAdmin()"><i data-lucide="printer"></i> Print / Save Verified A4 PDF</button>
+        </div>
+      ` : ''}
+    `;
+    openModal('agReviewModal');
+    renderIcons();
+  }
+
+  async function submitAgReview(decision) {
+    if (!agCurrentReview) return;
+    const reason = decision === 'Reject' ? (document.getElementById('agRejectReason').value || '').trim() : null;
+    if (decision === 'Reject' && !reason) return toast('Reject korar karon likhun.');
+    try {
+      const res = await rpc('api_review_agreement', {
+        p_token: state.token,
+        p_id: agCurrentReview.id,
+        p_decision: decision,
+        p_reason: reason
+      });
+      if (decision === 'Verify') {
+        toast(res.has_signature ? 'Verified & Locked!' : 'Verified! (Tip: Profile-e Admin Signature save kore nin PDF-e dekhate.)');
+      } else {
+        toast('Rejected — Member re-upload korte parben.');
+      }
+      closeModal('agReviewModal');
+      await loadAgreements();
+    } catch (err) {
+      toast(err.message || 'Review update fail hoyeche.');
+    }
+  }
+
+  async function printVerifiedAgreementAdmin() {
+    const a = agCurrentReview;
+    if (!a) return;
+    let brand = {};
+    try { brand = await rpc('public_get_portal_branding', {}) || {}; } catch { brand = {}; }
+    const logo = safeImgSrc(brand.official_logo_url);
+    const seal = safeImgSrc(brand.official_seal_url);
+    const mSig = safeImgSrc(a.signature_data);
+    const admSig = safeImgSrc(a.resolved_admin_sig);
+    const dev = a.device_info || {};
+    const sheet = document.getElementById('agPrintSheet');
+
+    sheet.innerHTML = `
+      <div style="position:relative; border:2px solid #C89B3C; outline:1px solid #0A1931; outline-offset:-6px; padding:24px; background:#fff;">
+        ${logo ? `<img src="${logo}" alt="" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:220px; opacity:0.055; pointer-events:none;" />` : ''}
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0A1931; padding-bottom:12px; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            ${logo ? `<img src="${logo}" style="width:52px; height:52px; border-radius:50%; object-fit:cover; border:2px solid #C89B3C;" />` : ''}
+            <div>
+              <div style="font-size:1.3rem; font-weight:700; color:#0A1931;">${esc(brand.portal_title || 'KothaVerse')}</div>
+              <div style="font-size:0.8rem; color:#C89B3C; font-style:italic;">${esc(brand.literary_motto || 'শব্দের পরিপাটে, মনের আলাপন')}</div>
+            </div>
+          </div>
+          <div style="text-align:right; font-size:0.8rem;">
+            <div><strong>Ref:</strong> ${esc(a.agreement_ref)}</div>
+            <div style="color:#047857; font-weight:700;">VERIFIED &amp; LOCKED</div>
+          </div>
+        </div>
+        <h2 style="text-align:center; font-size:1.25rem; color:#0A1931; margin-bottom:14px;">${esc(a.title)}</h2>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; background:#FAF8F3; border:1px solid #E3DAC3; padding:10px 12px; border-radius:6px; font-size:0.82rem; margin-bottom:14px;">
+          <div><strong>Member Name:</strong> ${esc(a.member_name)}</div>
+          <div><strong>Panel Member ID:</strong> ${esc(a.member_code)}</div>
+          <div><strong>Role:</strong> ${esc(a.member_role)}</div>
+          <div><strong>Mobile / DOB:</strong> ${esc(a.member_phone)} • ${esc(a.member_dob)}</div>
+        </div>
+        <div style="white-space:pre-wrap; font-size:0.9rem; line-height:1.68; margin-bottom:16px; text-align:justify;">${esc(a.body)}</div>
+        <div style="background:#F4F7FC; border-left:4px solid #0A1931; padding:10px 12px; font-size:0.74rem; line-height:1.55; margin-bottom:18px; word-break:break-all;">
+          <strong>Audit Trail:</strong> Server IP: ${esc(a.server_ip || '—')}${a.ip_country ? ` (${esc(a.ip_country)})` : ''} | Device ID: ${esc(a.device_id || '—')} | OS/Browser: ${esc(dev.platform || '')} / ${esc(dev.browser || '')} / ${esc(dev.screen || '')}<br/>
+          <strong>Initials Match:</strong> ${esc(a.initial_expected)} = ${esc(a.initial_entered)} (${esc(a.signature_name)}) | <strong>Submitted:</strong> ${esc(a.submitted_at ? new Date(a.submitted_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST' : '—')}<br/>
+          <strong>Device FP Hash:</strong> ${esc(a.device_hash || '—')}<br/>
+          <strong>Document SHA-256:</strong> ${esc(a.doc_hash || '—')}
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 110px 1fr; gap:12px; align-items:end; border-top:1.5px solid #C89B3C; padding-top:12px; text-align:center; font-size:0.78rem;">
+          <div>
+            <div style="height:64px; display:flex; align-items:flex-end; justify-content:center;">${mSig ? `<img src="${mSig}" style="max-height:60px; max-width:190px; object-fit:contain;" />` : ''}</div>
+            <div style="border-top:1.2px solid #0A1931; padding-top:4px; font-weight:700;">${esc(a.member_name)} (${esc(a.member_code)})</div>
+            <div>Panel Member Uploaded Sign</div>
+          </div>
+          <div>
+            ${seal ? `<img src="${seal}" style="width:94px; height:94px; object-fit:contain; margin:0 auto;" />` : `<div style="width:86px; height:86px; margin:0 auto; border:2px solid #C89B3C; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.65rem; font-weight:700; color:#0A1931;">KOTHAVERSE<br/>OFFICIAL SEAL</div>`}
+          </div>
+          <div>
+            <div style="height:64px; display:flex; align-items:flex-end; justify-content:center;">${admSig ? `<img src="${admSig}" style="max-height:60px; max-width:190px; object-fit:contain;" />` : ''}</div>
+            <div style="border-top:1.2px solid #0A1931; padding-top:4px; font-weight:700;">${esc(a.resolved_admin_name)}</div>
+            <div>Verified: ${esc(a.verified_at ? new Date(a.verified_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST' : '')}</div>
+          </div>
+        </div>
+      </div>`;
+
+    document.body.classList.add('kv-printing-ag');
+    const cleanup = () => { document.body.classList.remove('kv-printing-ag'); window.removeEventListener('afterprint', cleanup); };
+    window.addEventListener('afterprint', cleanup);
+    setTimeout(() => window.print(), 250);
+  }
+
+  async function deleteAgreement(idx) {
+    const a = agCache[idx];
+    if (!a || !confirm(`Delete agreement ${a.agreement_ref}?`)) return;
+    await rpc('api_delete_agreement', { p_token: state.token, p_id: a.id });
+    toast('Deleted.');
+    await loadAgreements();
   }
 
   window.addEventListener('DOMContentLoaded', () => {

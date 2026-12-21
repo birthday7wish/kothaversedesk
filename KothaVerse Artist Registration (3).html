@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>KothaVerse — শিল্পী নিবন্ধন ফর্ম</title>
+
+  <!-- Google Fonts: Noto Serif Bengali (Primary) & Playfair Display (Fallback) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <!-- Optional CDN Libraries (All guarded with typeof checks in JS) -->
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & GLOBAL TYPOGRAPHY (NOTO SERIF BENGALI EVERYWHERE)
+       ===================================================================== */
+    :root {
+      --white: #FFFFFF;
+      --paper: #FFFDF8;
+      --ledger: #FBF8F1;
+      --line: #EBE4D3;
+      --line-strong: #D8CBB0;
+      --navy: #0B1938;
+      --ink: #13203B;
+      --ink-soft: #4B5872;
+      --gold: #F4C430;
+      --gold-antique: #C89B3C;
+      --gold-deep: #9A7114;
+
+      --indigo: #3B49DF;   --indigo-bg: #EEF0FF;
+      --plum: #8B2FC9;     --plum-bg: #F6ECFF;
+      --emerald: #059669;  --emerald-bg: #E7F9F1;
+      --saffron: #D97706;  --saffron-bg: #FFF5DC;
+      --crimson: #E11D48;  --crimson-bg: #FFE9EE;
+      --teal: #0D9488;     --teal-bg: #E6FAF7;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Serif Bengali', 'Playfair Display', serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Noto Serif Bengali', 'Playfair Display', serif;
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(circle at 90% 8%, rgba(244, 196, 48, 0.14), transparent 34%),
+        radial-gradient(circle at 8% 88%, rgba(59, 73, 223, 0.08), transparent 38%),
+        radial-gradient(circle at 82% 84%, rgba(13, 148, 136, 0.07), transparent 34%),
+        url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23C89B3C' stroke-opacity='0.14' stroke-width='0.9'%3E%3Cpath d='M36 14 L40 22 L48 26 L40 30 L36 38 L32 30 L24 26 L32 22 Z'/%3E%3Ccircle cx='36' cy='26' r='1.5' fill='%23C89B3C' fill-opacity='0.18'/%3E%3C/g%3E%3C/svg%3E");
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.58;
+      overflow-x: hidden;
+      padding-bottom: 3.5rem;
+    }
+
+    input, select, textarea, button {
+      font-family: 'Noto Serif Bengali', 'Playfair Display', serif;
+    }
+
+    @keyframes inkGradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.45); }
+      65% { box-shadow: 0 0 0 6px rgba(5, 150, 105, 0); }
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Animated 6-Color Literary Ribbon */
+    .ink-ribbon-top {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--indigo), var(--plum), var(--crimson), var(--gold), var(--emerald), var(--teal), var(--indigo));
+      background-size: 260% 100%;
+      animation: inkGradient 11s ease infinite;
+      z-index: 200;
+    }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+       PAGE CONTAINER & HEADER
+       ===================================================================== */
+    .page-wrap {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 2rem;
+    }
+
+    .hero-header {
+      background: var(--white);
+      border: 2px solid var(--line-strong);
+      border-top: 4px solid var(--navy);
+      border-radius: 16px;
+      padding: 1.25rem 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      box-shadow: 0 10px 30px rgba(11, 25, 56, 0.06);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 1.15rem;
+    }
+    .hero-header::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--gold), var(--indigo), var(--plum), var(--emerald));
+      opacity: 0.7;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+    .brand-logo-box {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--navy), #162B5A);
+      border: 2px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(11, 25, 56, 0.16);
+    }
+    .brand-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #FFFFFF;
+    }
+    .brand-title {
+      font-size: clamp(1.38rem, 4vw, 1.85rem);
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.15;
+    }
+    .brand-subtitle {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--indigo);
+      margin-top: 1px;
+    }
+    .brand-motto {
+      font-size: 0.82rem;
+      color: var(--gold-deep);
+      font-style: italic;
+    }
+
+    /* Independent Live Date & Time Pill */
+    .live-clock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.42rem 0.9rem;
+      border-radius: 999px;
+      background: var(--ledger);
+      border: 1.5px solid var(--line-strong);
+      color: var(--navy);
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    .clock-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      flex-shrink: 0;
+      animation: pulseDot 2.2s infinite;
+    }
+
+    /* Banners (Demo / Diagnostic / Error) */
+    .banner {
+      padding: 0.78rem 1rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      animation: fadeSlideUp 0.25s ease;
+    }
+    .banner-demo {
+      background: var(--saffron-bg);
+      border: 1px solid #FCD34D;
+      border-left: 5px solid var(--saffron);
+      color: #78350F;
+    }
+    .banner-error {
+      background: var(--crimson-bg);
+      border: 1px solid #FDA4AF;
+      border-left: 5px solid var(--crimson);
+      color: #881337;
+    }
+
+    /* =====================================================================
+       FORM CARD & PROGRESS BAR
+       ===================================================================== */
+    .folio-card {
+      background: var(--white);
+      border: 2px solid var(--line-strong);
+      border-radius: 16px;
+      padding: 1.55rem 1.5rem 1.7rem;
+      box-shadow: 0 12px 34px rgba(11, 25, 56, 0.06);
+      animation: fadeSlideUp 0.35s ease;
+    }
+
+    .progress-wrap {
+      margin-bottom: 1.35rem;
+      padding-bottom: 1rem;
+      border-bottom: 1.5px dashed var(--line-strong);
+    }
+    .progress-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 0.45rem;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--indigo), var(--plum), var(--gold), var(--emerald));
+      transition: width 0.3s ease;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem 1.15rem;
+    }
+    .col-span-2 { grid-column: span 2; }
+
+    .field-group { display: flex; flex-direction: column; gap: 0.32rem; }
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--navy);
+    }
+    .req { color: var(--crimson); font-weight: 700; }
+    .field-hint {
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+      font-weight: 400;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    input[type="email"],
+    input[type="url"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.62rem 0.85rem;
+      border-radius: 10px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 0.93rem;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      background: var(--white);
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(59, 73, 223, 0.14);
+    }
+
+    /* Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.18rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .p-indigo { background: var(--indigo-bg); color: var(--indigo); }
+    .p-emerald { background: var(--emerald-bg); color: var(--emerald); }
+    .p-saffron { background: var(--saffron-bg); color: #92400E; }
+    .p-crimson { background: var(--crimson-bg); color: var(--crimson); }
+    .p-teal { background: var(--teal-bg); color: var(--teal); }
+    .p-plum { background: var(--plum-bg); color: var(--plum); }
+
+    /* Dynamic Department Chips */
+    .dept-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      min-height: 48px;
+    }
+    .dept-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--white);
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.18s ease;
+    }
+    .dept-chip:hover {
+      border-color: var(--chip-col, var(--indigo));
+      transform: translateY(-1px);
+    }
+    .dept-chip.selected {
+      background: var(--chip-bg, var(--indigo-bg));
+      border-color: var(--chip-col, var(--indigo));
+      color: var(--chip-col, var(--indigo));
+      box-shadow: 0 3px 10px rgba(11, 25, 56, 0.08);
+    }
+    .dept-chip input { display: none; }
+    .dept-chip-logo {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--line-strong);
+      background: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .dept-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--chip-col, var(--indigo));
+      flex-shrink: 0;
+    }
+
+    .dept-state-box {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+    .dept-loading {
+      background: var(--ledger);
+      border: 1.5px dashed var(--line-strong);
+      color: var(--navy);
+    }
+    .dept-error {
+      background: var(--crimson-bg);
+      border: 1.5px dashed #FDA4AF;
+      color: #881337;
+    }
+    .dept-empty {
+      background: var(--saffron-bg);
+      border: 1.5px dashed #FCD34D;
+      color: #78350F;
+    }
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid var(--line-strong);
+      border-top-color: var(--indigo);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    /* 18+ Blood Donation Gate Strip */
+    .blood-box {
+      padding: 0.9rem 1.05rem;
+      border-radius: 12px;
+      background: var(--crimson-bg);
+      border: 1.5px dashed #FDA4AF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+    .blood-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #881337;
+      cursor: pointer;
+    }
+    .blood-check-label input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--crimson);
+      cursor: pointer;
+    }
+    .blood-check-label input:disabled { cursor: not-allowed; opacity: 0.55; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.68rem 1.25rem;
+      border-radius: 11px;
+      border: 1.5px solid transparent;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.16s ease, box-shadow 0.18s ease, opacity 0.16s ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--indigo), var(--plum));
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px rgba(59, 73, 223, 0.25);
+    }
+    .btn-emerald {
+      background: linear-gradient(135deg, var(--emerald), var(--teal));
+      color: #FFFFFF;
+      box-shadow: 0 6px 14px rgba(5, 150, 105, 0.22);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #F6CB3E, #E5A91A);
+      color: var(--navy);
+      border-color: var(--gold-antique);
+    }
+    .btn-ghost {
+      background: var(--white);
+      color: var(--navy);
+      border-color: var(--line-strong);
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--saffron-bg); border-color: var(--saffron); }
+    .btn-sm { padding: 0.4rem 0.85rem; font-size: 0.83rem; border-radius: 9px; }
+    .btn-lg { width: 100%; padding: 0.82rem 1.4rem; font-size: 1rem; margin-top: 0.35rem; }
+
+    /* =====================================================================
+       CONFIRMATION SCREEN & OFFICIAL ARTIST ID CARD
+       ===================================================================== */
+    .success-wrap {
+      text-align: center;
+      animation: fadeSlideUp 0.4s ease;
+    }
+    .success-heading {
+      font-size: clamp(1.35rem, 4vw, 1.8rem);
+      color: var(--emerald);
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .card-stage {
+      display: flex;
+      justify-content: center;
+      margin: 1.25rem 0;
+    }
+
+    .artist-id-card {
+      width: 100%;
+      max-width: 560px;
+      background: #FFFFFF;
+      border: 4px double var(--gold-antique);
+      outline: 1.5px solid var(--navy);
+      outline-offset: -8px;
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+      text-align: left;
+      box-shadow: 0 18px 42px rgba(11, 25, 56, 0.16);
+    }
+
+    .card-ribbon {
+      height: 6px;
+      background: linear-gradient(90deg, var(--indigo), var(--plum), var(--crimson), var(--gold), var(--emerald), var(--teal));
+    }
+
+    .card-header {
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 1.05rem 1.35rem;
+      border-bottom: 3.5px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      position: relative;
+      z-index: 2;
+    }
+    .card-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .card-logo {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      border: 2px solid var(--gold);
+      background: #FFFFFF;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .card-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .card-badge {
+      background: var(--gold);
+      color: var(--navy);
+      padding: 0.24rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      white-space: nowrap;
+    }
+
+    /* Faded Centered Watermark Behind Card Details */
+    .card-watermark {
+      position: absolute;
+      inset: 72px 0 64px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .card-watermark img {
+      width: 240px;
+      max-width: 58%;
+      opacity: 0.085;
+      object-fit: contain;
+      filter: grayscale(20%);
+    }
+    .card-watermark svg {
+      width: 210px;
+      height: 210px;
+      opacity: 0.08;
+    }
+
+    .card-body {
+      padding: 1.35rem 1.4rem 1.05rem;
+      position: relative;
+      z-index: 2;
+    }
+    .card-id-code {
+      display: inline-block;
+      background: var(--indigo-bg);
+      color: var(--indigo);
+      border: 1px solid #C7D2FE;
+      padding: 0.16rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.35rem;
+    }
+    .card-name {
+      font-size: clamp(1.32rem, 3.8vw, 1.72rem);
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.22;
+    }
+    .card-pen {
+      font-size: 0.92rem;
+      color: var(--gold-deep);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .card-details-grid {
+      margin-top: 0.95rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem 0.9rem;
+      font-size: 0.86rem;
+      color: var(--ink);
+    }
+    .card-detail-item strong { color: var(--navy); }
+    .card-depts-row {
+      grid-column: span 2;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .card-dept-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--saffron-bg);
+      color: #92400E;
+      border: 1px solid #FCD34D;
+    }
+
+    .card-footer {
+      padding: 0.85rem 1.4rem 1.15rem;
+      border-top: 1.5px dashed var(--gold-antique);
+      background: rgba(255, 253, 248, 0.92);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      position: relative;
+      z-index: 2;
+    }
+    .card-meta-left {
+      font-size: 0.75rem;
+      color: var(--ink-soft);
+      line-height: 1.5;
+    }
+    .card-auth-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .seal-box {
+      width: 72px;
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .seal-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .qr-box {
+      width: 76px;
+      height: 76px;
+      padding: 4px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--line-strong);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.65rem;
+      text-align: center;
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    .action-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      margin-top: 1.15rem;
+    }
+
+    /* Footer & Debug Notice */
+    .page-footer {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 0.8rem;
+      color: var(--ink-soft);
+    }
+    .debug-bar {
+      position: fixed;
+      left: 12px; right: 12px; bottom: 12px;
+      max-width: 780px;
+      margin: 0 auto;
+      background: #881337;
+      color: #FFFFFF;
+      padding: 0.6rem 0.95rem;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      z-index: 300;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Mobile Responsiveness */
+    @media (max-width: 680px) {
+      .page-wrap { padding: 1rem 0.75rem 1.8rem; }
+      .hero-header { padding: 1rem; }
+      .folio-card { padding: 1.15rem 1rem 1.35rem; }
+      .form-grid { grid-template-columns: 1fr; }
+      .col-span-2 { grid-column: span 1; }
+      .card-details-grid { grid-template-columns: 1fr; }
+      .card-depts-row { grid-column: span 1; }
+      .card-header { padding: 0.9rem 1rem; }
+      .card-body { padding: 1.05rem 1rem 0.85rem; }
+      .card-footer { padding: 0.75rem 1rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="ink-ribbon-top"></div>
+
+<div class="page-wrap">
+  <!-- =====================================================================
+       HEADER WITH BRANDING & INDEPENDENT LIVE DATE/TIME CLOCK
+       ===================================================================== -->
+  <header class="hero-header">
+    <div class="brand-cluster">
+      <div class="brand-logo-box" id="headerLogoBox" aria-label="KothaVerse Logo"></div>
+      <div>
+        <h1 class="brand-title">KothaVerse</h1>
+        <div class="brand-subtitle">শিল্পী নিবন্ধন ফর্ম</div>
+        <div class="brand-motto" id="headerMotto">শব্দের পরিপাটে, মনের আলাপন</div>
+      </div>
+    </div>
+
+    <div class="live-clock-pill" id="liveClockPill" aria-live="polite">
+      <span class="clock-dot"></span>
+      <span id="liveClockText">Loading date &amp; time...</span>
+    </div>
+  </header>
+
+  <!-- Demo / Diagnostic Banner -->
+  <div id="modeBanner" class="banner banner-demo hidden"></div>
+
+  <!-- =====================================================================
+       SECTION 1: 13-FIELD BENGALI ARTIST REGISTRATION FORM
+       ===================================================================== -->
+  <main id="formSection" class="folio-card">
+    <div class="progress-wrap">
+      <div class="progress-head">
+        <span>ফর্ম পূরণের অগ্রগতি</span>
+        <span id="progressText">০% সম্পন্ন</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div id="formErrorBanner" class="banner banner-error hidden"></div>
+
+    <form id="registrationForm" novalidate>
+      <div class="form-grid">
+        <!-- 1. Full Name -->
+        <div class="field-group col-span-2">
+          <label class="field-label" for="fullName">
+            <span>১. আপনার সম্পূর্ণ নাম <span class="req">*</span></span>
+          </label>
+          <input type="text" id="fullName" placeholder="যেমন: সৌম্যদীপ চক্রবর্তী" required />
+        </div>
+
+        <!-- 2. Dynamic Admin Department Chips -->
+        <div class="field-group col-span-2">
+          <div class="field-label">
+            <span>২. KothaVerse-এর কোন বিভাগে যুক্ত হতে চান? <span class="req">*</span></span>
+            <span class="pill p-indigo" id="selectedDeptCount">০টি নির্বাচিত</span>
+          </div>
+          <div class="dept-picker" id="deptPickerHost">
+            <div class="dept-state-box dept-loading">
+              <div style="display:flex;align-items:center;gap:0.5rem;">
+                <span class="spinner"></span>
+                <span>বিভাগ তালিকা লোড হচ্ছে...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Profession -->
+        <div class="field-group">
+          <label class="field-label" for="profession">
+            <span>৩. আপনার পেশা <span class="req">*</span></span>
+          </label>
+          <select id="profession" required>
+            <option value="স্টুডেন্ট">স্টুডেন্ট</option>
+            <option value="চাকুরিজীবী">চাকুরিজীবী</option>
+            <option value="অন্যান্য">অন্যান্য</option>
+          </select>
+        </div>
+
+        <!-- 4. Date of Birth (Live 18+ Calculation) -->
+        <div class="field-group">
+          <label class="field-label" for="dob">
+            <span>৪. আপনার জন্ম তারিখ <span class="req">*</span></span>
+            <span class="pill p-saffron" id="agePill">বয়স দিন</span>
+          </label>
+          <input type="date" id="dob" required />
+        </div>
+
+        <!-- 5. Current Address -->
+        <div class="field-group col-span-2">
+          <label class="field-label" for="currentAddress">
+            <span>৫. আপনার বর্তমান ঠিকানা</span>
+            <span class="field-hint">(শহর / জেলা)</span>
+          </label>
+          <input type="text" id="currentAddress" placeholder="যেমন: কলকাতা, পশ্চিমবঙ্গ" />
+        </div>
+
+        <!-- 6. KothaVerse Pages -->
+        <div class="field-group col-span-2">
+          <label class="field-label" for="kothaversePages">
+            <span>৬. আপনি KothaVerse-এর কোন কোন পেজের সঙ্গে যুক্ত আছেন?</span>
+            <span class="field-hint">(কমা দিয়ে লিখুন)</span>
+          </label>
+          <input type="text" id="kothaversePages" placeholder="যেমন: KothaVerse Official, KothaVerse Audio" />
+        </div>
+
+        <!-- 7. WhatsApp Phone Number -->
+        <div class="field-group">
+          <label class="field-label" for="phone">
+            <span>৭. আপনার ফোন নম্বর (WhatsApp) <span class="req">*</span></span>
+          </label>
+          <input type="tel" id="phone" placeholder="১০ সংখ্যার মোবাইল নম্বর" required />
+        </div>
+
+        <!-- 8. Email ID -->
+        <div class="field-group">
+          <label class="field-label" for="email">
+            <span>৮. আপনার Email ID</span>
+          </label>
+          <input type="email" id="email" placeholder="example@gmail.com" />
+        </div>
+
+        <!-- 9. Facebook Link -->
+        <div class="field-group">
+          <label class="field-label" for="facebookUrl">
+            <span>৯. আপনার Facebook ID-এর লিঙ্ক</span>
+          </label>
+          <input type="url" id="facebookUrl" placeholder="https://facebook.com/..." />
+        </div>
+
+        <!-- 10. Instagram Link -->
+        <div class="field-group">
+          <label class="field-label" for="instagramUrl">
+            <span>১০. আপনার Instagram ID-এর লিঙ্ক</span>
+            <span class="field-hint">পোস্টে Collab করার জন্য</span>
+          </label>
+          <input type="url" id="instagramUrl" placeholder="https://instagram.com/..." />
+        </div>
+
+        <!-- 11. Pen Name -->
+        <div class="field-group">
+          <label class="field-label" for="penName">
+            <span>১১. আপনার ছদ্মনাম</span>
+            <span class="field-hint">(যদি থাকে)</span>
+          </label>
+          <input type="text" id="penName" placeholder="যেমন: নীলপদ্ম" />
+        </div>
+
+        <!-- 12. Blood Group -->
+        <div class="field-group">
+          <label class="field-label" for="bloodGroup">
+            <span>১২. আপনার রক্তের গ্রুপ</span>
+          </label>
+          <select id="bloodGroup">
+            <option value="">নির্বাচন করুন</option>
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+          </select>
+        </div>
+
+        <!-- 13. 18+ Blood Donation Availability -->
+        <div class="field-group col-span-2">
+          <div class="blood-box">
+            <label class="blood-check-label" for="bloodDonateAvailable">
+              <input type="checkbox" id="bloodDonateAvailable" disabled />
+              <span>১৩. জরুরি প্রয়োজনে রক্তদানের জন্য Available কিনা?</span>
+            </label>
+            <span class="pill p-crimson" id="bloodRuleBadge">আগে জন্ম তারিখ দিন (১৮+ আবশ্যিক)</span>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="col-span-2">
+          <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+            <span>নিবন্ধন সম্পন্ন করুন</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <!-- =====================================================================
+       SECTION 2: CELEBRATION & OFFICIAL ARTIST ID CARD
+       ===================================================================== -->
+  <section id="successSection" class="folio-card success-wrap hidden">
+    <h2 class="success-heading">অভিনন্দন! আপনার নিবন্ধন সম্পন্ন হয়েছে</h2>
+    <p style="font-size:0.93rem; color:var(--ink-soft);">
+      KothaVerse পরিবারে আপনাকে স্বাগত জানাই। নিচে আপনার অফিসিয়াল শিল্পী পরিচয়পত্রটি সংরক্ষণ করুন।
+    </p>
+
+    <div class="card-stage">
+      <div class="artist-id-card" id="artistIdCardEl">
+        <div class="card-ribbon"></div>
+
+        <!-- Card Header -->
+        <div class="card-header">
+          <div class="card-brand">
+            <div class="card-logo" id="cardLogoSlot"></div>
+            <div>
+              <div style="font-size:1.35rem; font-weight:700; color:#F4C430; line-height:1.1;">KothaVerse</div>
+              <div style="font-size:0.74rem; color:#E2E8F0; font-style:italic;" id="cardMottoText">শব্দের পরিপাটে, মনের আলাপন</div>
+            </div>
+          </div>
+          <span class="card-badge">ARTIST ID</span>
+        </div>
+
+        <!-- Centered Watermark -->
+        <div class="card-watermark" id="cardWatermarkSlot" aria-hidden="true"></div>
+
+        <!-- Card Body -->
+        <div class="card-body">
+          <div class="card-id-code" id="cardArtistCode">KV-101</div>
+          <div class="card-name" id="cardFullName">—</div>
+          <div class="card-pen hidden" id="cardPenName"></div>
+
+          <div class="card-details-grid">
+            <div class="card-depts-row" id="cardDeptsRow"></div>
+            <div class="card-detail-item"><strong>পেশা:</strong> <span id="cardProfession">—</span></div>
+            <div class="card-detail-item"><strong>রক্তের গ্রুপ:</strong> <span id="cardBlood">—</span></div>
+            <div class="card-detail-item"><strong>ফোন:</strong> <span id="cardPhone">—</span></div>
+            <div class="card-detail-item"><strong>ঠিকানা:</strong> <span id="cardAddress">—</span></div>
+          </div>
+        </div>
+
+        <!-- Card Footer: Date/Time + Official Seal + QR Code -->
+        <div class="card-footer">
+          <div class="card-meta-left">
+            <div><strong>নিবন্ধন:</strong> <span id="cardRegTime">—</span></div>
+            <div>KothaVerse Cultural Community</div>
+          </div>
+
+          <div class="card-auth-right">
+            <div class="seal-box" id="cardSealSlot" aria-label="Official Literary Seal"></div>
+            <div class="qr-box" id="cardQrSlot">KV</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button type="button" class="btn btn-primary" id="btnDownloadJpg">JPG ডাউনলোড</button>
+      <button type="button" class="btn btn-emerald" id="btnDownloadPng">PNG ডাউনলোড</button>
+      <button type="button" class="btn btn-ghost" id="btnNewReg">নতুন নিবন্ধন করুন</button>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    তথ্যগুলো সম্পূর্ণ গোপন ও শুধুমাত্র KothaVerse-এর অফিসিয়াল কাজের জন্য সংরক্ষিত থাকবে।
+  </footer>
+</div>
+
+<!-- Subtle Global Error Debug Bar -->
+<div id="debugBar" class="debug-bar hidden">
+  <span id="debugText"></span>
+  <button type="button" class="btn btn-sm btn-gold" onclick="document.getElementById('debugBar').classList.add('hidden')">বন্ধ করুন</button>
+</div>
+
+<script>
+  // =========================================================================
+  // 1. SUPABASE CONFIGURATION (REPLACE WITH YOUR LIVE PROJECT CREDENTIALS)
+  // =========================================================================
+  const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+  const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+
+  // Sample Departments (USED ONLY IN DEMO PREVIEW MODE)
+  const DEMO_DEPARTMENTS = [
+    { id: 'demo-1', name: 'লেখা', color_hex: '#3B49DF', logo_url: null },
+    { id: 'demo-2', name: 'আবৃত্তি', color_hex: '#8B2FC9', logo_url: null },
+    { id: 'demo-3', name: 'গান ও সুর', color_hex: '#059669', logo_url: null },
+    { id: 'demo-4', name: 'ভিডিও এডিটিং', color_hex: '#D97706', logo_url: null },
+    { id: 'demo-5', name: 'ডিজাইন ও আর্ট', color_hex: '#E11D48', logo_url: null }
+  ];
+
+  const appState = {
+    sb: null,
+    isDemoMode: true,
+    depts: [],
+    selectedDeptIds: new Set(),
+    selectedDeptNames: new Set(),
+    branding: {
+      official_logo_url: '',
+      official_seal_url: '',
+      literary_motto: 'শব্দের পরিপাটে, মনের আলাপন'
+    },
+    lastArtistCode: 'KV-101'
+  };
+
+  // Global Error Handler (Never fails silently)
+  window.onerror = function (msg, src, line) {
+    try {
+      const bar = document.getElementById('debugBar');
+      const txt = document.getElementById('debugText');
+      if (bar && txt) {
+        txt.textContent = 'ত্রুটি: ' + String(msg || 'Unknown error') + (line ? ' (Line ' + line + ')' : '');
+        bar.classList.remove('hidden');
+      }
+    } catch (_) {}
+    return false;
+  };
+
+  // =========================================================================
+  // 2. HELPERS & BUILT-IN INLINE SVG BRANDING
+  // =========================================================================
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function toBnDigits(val) {
+    const map = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    return String(val).replace(/\d/g, d => map[Number(d)]);
+  }
+
+  function getInlineLogoSvg(size = 38) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M10 18 C10 18 22 14 32 21 C42 14 54 18 54 18 L54 47 C54 47 42 43 32 50 C22 43 10 47 10 47 Z" stroke="#F4C430" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M32 21 L32 50" stroke="#F4C430" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M47 9 C40 11 34 18 32 28 C39 26 46 20 47 9 Z M32 28 L26 36" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  }
+
+  function getInlineWatermarkSvg() {
+    return `<svg viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="110" cy="110" r="96" stroke="#0B1938" stroke-width="3" stroke-dasharray="8 6"/>
+      <circle cx="110" cy="110" r="82" stroke="#C89B3C" stroke-width="2"/>
+      <path d="M62 84 C62 84 86 76 110 90 C134 76 158 84 158 84 L158 134 C158 134 134 126 110 140 C86 126 62 134 62 134 Z" stroke="#0B1938" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M110 90 L110 140" stroke="#C89B3C" stroke-width="4"/>
+      <text x="110" y="164" text-anchor="middle" fill="#0B1938" font-size="18" font-weight="700" letter-spacing="2">KOTHAVERSE</text>
+    </svg>`;
+  }
+
+  function getInlineSealSvg() {
+    return `<svg width="70" height="70" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="60" cy="60" r="54" stroke="#B91C1C" stroke-width="3"/>
+      <circle cx="60" cy="60" r="46" stroke="#B91C1C" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <path d="M40 50 L60 40 L80 50 L80 68 L60 78 L40 68 Z" fill="rgba(185,28,28,0.08)" stroke="#B91C1C" stroke-width="1.8"/>
+      <text x="60" y="59" text-anchor="middle" fill="#B91C1C" font-size="9.5" font-weight="700" letter-spacing="0.8">KOTHAVERSE</text>
+      <text x="60" y="70" text-anchor="middle" fill="#B91C1C" font-size="6.8" font-weight="700" letter-spacing="0.6">OFFICIAL SEAL</text>
+      <text x="60" y="95" text-anchor="middle" fill="#B91C1C" font-size="6.5" font-weight="600">★ LITERARY ★</text>
+      <text x="60" y="29" text-anchor="middle" fill="#B91C1C" font-size="6.5" font-weight="600">VERIFIED</text>
+    </svg>`;
+  }
+
+  function getTinyDeptIconSvg(color) {
+    return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${esc(color)}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
+  }
+
+  function safeRenderIcons() {
+    try {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    } catch (_) {}
+  }
+
+  // =========================================================================
+  // 3. INDEPENDENT LIVE DATE & TIME CLOCK (NEVER DEPENDS ON SUPABASE / CDN)
+  // =========================================================================
+  function startLiveClock() {
+    try {
+      const clockEl = document.getElementById('liveClockText');
+      if (!clockEl) return;
+
+      const update = () => {
+        try {
+          const now = new Date();
+          const datePart = now.toLocaleDateString('en-GB', {
+            weekday: 'short',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+          });
+          const timePart = now.toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true
+          });
+          clockEl.textContent = `${datePart} • ${timePart}`;
+        } catch (_) {
+          clockEl.textContent = new Date().toLocaleString();
+        }
+      };
+
+      update();
+      setInterval(update, 1000);
+    } catch (_) {}
+  }
+
+  // =========================================================================
+  // 4. SAFE SUPABASE CLIENT INITIALIZATION (NEVER CRASHES AT TOP LEVEL)
+  // =========================================================================
+  function showBanner(html, type = 'demo') {
+    const b = document.getElementById('modeBanner');
+    if (!b) return;
+    b.className = `banner ${type === 'error' ? 'banner-error' : 'banner-demo'}`;
+    b.innerHTML = html;
+    b.classList.remove('hidden');
+  }
+
+  function initSupabaseClient() {
+    try {
+      const isPlaceholderUrl = !SUPABASE_URL || SUPABASE_URL.includes('YOUR_PROJECT_ID') || !SUPABASE_URL.startsWith('https://');
+      const isPlaceholderKey = !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY') || SUPABASE_ANON_KEY.trim() === '';
+
+      if (isPlaceholderUrl || isPlaceholderKey) {
+        appState.isDemoMode = true;
+        appState.sb = null;
+        showBanner(
+          '<span><strong>ডেমো প্রিভিউ মোড</strong> — লাইভ ডাটাবেসে যুক্ত করতে <code>SUPABASE_URL</code> ও <code>SUPABASE_ANON_KEY</code> বসান।</span><span class="pill p-saffron">Demo Mode</span>',
+          'demo'
+        );
+        return false;
+      }
+
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        appState.isDemoMode = false;
+        appState.sb = null;
+        showBanner(
+          '<span><strong>Supabase CDN লোড হয়নি।</strong> ইন্টারনেট সংযোগ পরীক্ষা করে পেজটি রিলোড করুন।</span>',
+          'error'
+        );
+        return false;
+      }
+
+      appState.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      appState.isDemoMode = false;
+      return true;
+    } catch (err) {
+      appState.isDemoMode = false;
+      appState.sb = null;
+      showBanner(`<span><strong>Supabase কনফিগারেশন ত্রুটি:</strong> ${esc(err.message)}</span>`, 'error');
+      return false;
+    }
+  }
+
+  // =========================================================================
+  // 5. LOAD BRANDING & DYNAMIC ADMIN DEPARTMENTS
+  // =========================================================================
+  function applyBranding() {
+    const logoUrl = appState.branding.official_logo_url;
+    const motto = appState.branding.literary_motto || 'শব্দের পরিপাটে, মনের আলাপন';
+
+    const headerLogo = document.getElementById('headerLogoBox');
+    if (headerLogo) {
+      headerLogo.innerHTML = logoUrl
+        ? `<img src="${esc(logoUrl)}" alt="KothaVerse Logo" crossorigin="anonymous" onerror="this.parentElement.innerHTML=getInlineLogoSvg(36)" />`
+        : getInlineLogoSvg(36);
+    }
+
+    const headerMotto = document.getElementById('headerMotto');
+    if (headerMotto) headerMotto.textContent = motto;
+  }
+
+  async function loadBranding() {
+    applyBranding();
+    if (!appState.sb) return;
+    try {
+      const { data, error } = await appState.sb.rpc('public_get_portal_branding');
+      if (!error && data && typeof data === 'object') {
+        if (data.official_logo_url) appState.branding.official_logo_url = data.official_logo_url;
+        if (data.official_seal_url) appState.branding.official_seal_url = data.official_seal_url;
+        if (data.literary_motto) appState.branding.literary_motto = data.literary_motto;
+        applyBranding();
+      }
+    } catch (_) {
+      // Silently fall back to built-in SVG logo & seal
+    }
+  }
+
+  function renderDeptLoading() {
+    const host = document.getElementById('deptPickerHost');
+    if (!host) return;
+    host.innerHTML = `
+      <div class="dept-state-box dept-loading">
+        <div style="display:flex;align-items:center;gap:0.55rem;">
+          <span class="spinner"></span>
+          <span>বিভাগ তালিকা লোড হচ্ছে...</span>
+        </div>
+      </div>`;
+  }
+
+  function renderDeptError(message) {
+    const host = document.getElementById('deptPickerHost');
+    if (!host) return;
+    host.innerHTML = `
+      <div class="dept-state-box dept-error">
+        <span><strong>বিভাগ লোড করা যায়নি:</strong> ${esc(message)}</span>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="loadDepartments()">আবার চেষ্টা করুন</button>
+      </div>`;
+  }
+
+  function renderDeptEmpty() {
+    const host = document.getElementById('deptPickerHost');
+    if (!host) return;
+    host.innerHTML = `
+      <div class="dept-state-box dept-empty">
+        <span>এখনো কোনো বিভাগ তৈরি করা হয়নি। অ্যাডমিনকে জানান।</span>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="loadDepartments()">আবার চেষ্টা করুন</button>
+      </div>`;
+  }
+
+  function renderDeptChips() {
+    const host = document.getElementById('deptPickerHost');
+    if (!host) return;
+
+    if (!Array.isArray(appState.depts) || appState.depts.length === 0) {
+      renderDeptEmpty();
+      return;
+    }
+
+    const fallbackColors = ['#3B49DF', '#8B2FC9', '#059669', '#D97706', '#E11D48', '#0D9488'];
+    host.innerHTML = appState.depts.map((d, idx) => {
+      const col = d.color_hex || fallbackColors[idx % fallbackColors.length];
+      const isSelected = appState.selectedDeptNames.has(d.name);
+      const thumb = d.logo_url
+        ? `<img class="dept-chip-logo" src="${esc(d.logo_url)}" alt="${esc(d.name)}" crossorigin="anonymous" onerror="this.outerHTML='<span class=\\'dept-dot\\'></span>'" />`
+        : getTinyDeptIconSvg(col);
+
+      return `
+        <label class="dept-chip ${isSelected ? 'selected' : ''}" style="--chip-col:${esc(col)}; --chip-bg:${esc(col)}18;" data-name="${esc(d.name)}" data-id="${esc(d.id || '')}">
+          <input type="checkbox" ${isSelected ? 'checked' : ''} />
+          ${thumb}
+          <span>${esc(d.name)}</span>
+        </label>`;
+    }).join('');
+
+    host.querySelectorAll('.dept-chip').forEach(chip => {
+      chip.addEventListener('click', (e) => {
+        e.preventDefault();
+        const name = chip.getAttribute('data-name');
+        const id = chip.getAttribute('data-id');
+        if (appState.selectedDeptNames.has(name)) {
+          appState.selectedDeptNames.delete(name);
+          if (id) appState.selectedDeptIds.delete(id);
+          chip.classList.remove('selected');
+        } else {
+          appState.selectedDeptNames.add(name);
+          if (id) appState.selectedDeptIds.add(id);
+          chip.classList.add('selected');
+        }
+        updateSelectedDeptPill();
+        updateProgress();
+      });
+    });
+
+    updateSelectedDeptPill();
+  }
+
+  function updateSelectedDeptPill() {
+    const pill = document.getElementById('selectedDeptCount');
+    if (pill) pill.textContent = `${toBnDigits(appState.selectedDeptNames.size)}টি নির্বাচিত`;
+  }
+
+  async function loadDepartments() {
+    renderDeptLoading();
+
+    if (appState.isDemoMode) {
+      appState.depts = DEMO_DEPARTMENTS;
+      renderDeptChips();
+      return;
+    }
+
+    if (!appState.sb) {
+      renderDeptError('Supabase সংযোগ পাওয়া যায়নি।');
+      return;
+    }
+
+    try {
+      const { data, error } = await appState.sb.rpc('public_get_registration_depts');
+      if (error) {
+        renderDeptError(error.message || 'RPC Error');
+        return;
+      }
+      if (!Array.isArray(data) || data.length === 0) {
+        appState.depts = [];
+        renderDeptEmpty();
+        return;
+      }
+      appState.depts = data;
+      renderDeptChips();
+    } catch (err) {
+      renderDeptError(err.message || 'নেটওয়ার্ক সমস্যা হয়েছে।');
+    }
+  }
+
+  // =========================================================================
+  // 6. AGE CALCULATION (STRICT 18+ BLOOD DONOR GATE) & PROGRESS BAR
+  // =========================================================================
+  function calculateAge(dobStr) {
+    if (!dobStr) return null;
+    const dob = new Date(dobStr + 'T00:00:00');
+    if (isNaN(dob.getTime())) return null;
+    const now = new Date();
+    let age = now.getFullYear() - dob.getFullYear();
+    const m = now.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
+    return age;
+  }
+
+  function updateBloodEligibility() {
+    const dobVal = document.getElementById('dob').value;
+    const agePill = document.getElementById('agePill');
+    const chk = document.getElementById('bloodDonateAvailable');
+    const badge = document.getElementById('bloodRuleBadge');
+    const age = calculateAge(dobVal);
+
+    if (age === null || age < 0) {
+      agePill.className = 'pill p-saffron';
+      agePill.textContent = 'বয়স দিন';
+      chk.checked = false;
+      chk.disabled = true;
+      badge.className = 'pill p-crimson';
+      badge.textContent = 'আগে জন্ম তারিখ দিন (১৮+ আবশ্যিক)';
+      return;
+    }
+
+    agePill.textContent = `বয়স: ${toBnDigits(age)} বছর`;
+    if (age >= 18) {
+      agePill.className = 'pill p-emerald';
+      chk.disabled = false;
+      badge.className = 'pill p-emerald';
+      badge.textContent = '১৮+ রক্তদানের যোগ্য';
+    } else {
+      agePill.className = 'pill p-crimson';
+      chk.checked = false;
+      chk.disabled = true;
+      badge.className = 'pill p-crimson';
+      badge.textContent = '১৮ বছরের নিচে রক্তদান লকড';
+    }
+  }
+
+  function updateProgress() {
+    const fields = [
+      document.getElementById('fullName').value.trim().length > 0,
+      appState.selectedDeptNames.size > 0,
+      document.getElementById('profession').value.trim().length > 0,
+      document.getElementById('dob').value.trim().length > 0,
+      document.getElementById('phone').value.replace(/\D/g, '').length >= 10,
+      document.getElementById('currentAddress').value.trim().length > 0,
+      document.getElementById('email').value.trim().length > 0,
+      document.getElementById('bloodGroup').value.trim().length > 0
+    ];
+    const done = fields.filter(Boolean).length;
+    const pct = Math.round((done / fields.length) * 100);
+    document.getElementById('progressFill').style.width = `${pct}%`;
+    document.getElementById('progressText').textContent = `${toBnDigits(pct)}% সম্পন্ন`;
+  }
+
+  // =========================================================================
+  // 7. FORM SUBMISSION & OFFICIAL ARTIST ID CARD
+  // =========================================================================
+  function showFormError(msg) {
+    const el = document.getElementById('formErrorBanner');
+    el.innerHTML = `<span>${esc(msg)}</span>`;
+    el.classList.remove('hidden');
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function clearFormError() {
+    document.getElementById('formErrorBanner').classList.add('hidden');
+  }
+
+  async function handleFormSubmit(e) {
+    e.preventDefault();
+    clearFormError();
+
+    const fullName = document.getElementById('fullName').value.trim();
+    const dob = document.getElementById('dob').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const digits = phone.replace(/\D/g, '');
+
+    if (!fullName) return showFormError('অনুগ্রহ করে আপনার সম্পূর্ণ নাম লিখুন।');
+    if (appState.selectedDeptNames.size === 0) return showFormError('অনুগ্রহ করে অন্তত একটি বিভাগ নির্বাচন করুন।');
+    if (!dob) return showFormError('অনুগ্রহ করে আপনার জন্ম তারিখ নির্বাচন করুন।');
+    if (digits.length < 10) return showFormError('অনুগ্রহ করে সঠিক ১০ সংখ্যার ফোন নম্বর দিন।');
+
+    const age = calculateAge(dob);
+    const bloodAvail = age !== null && age >= 18 && document.getElementById('bloodDonateAvailable').checked;
+
+    const pagesRaw = document.getElementById('kothaversePages').value.trim();
+    const pagesArr = pagesRaw ? pagesRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+    const payload = {
+      full_name: fullName,
+      department_ids: appState.isDemoMode ? [] : Array.from(appState.selectedDeptIds),
+      departments: Array.from(appState.selectedDeptNames),
+      profession: document.getElementById('profession').value,
+      dob,
+      current_address: document.getElementById('currentAddress').value.trim() || null,
+      kothaverse_pages: pagesArr,
+      phone,
+      email: document.getElementById('email').value.trim() || null,
+      facebook_url: document.getElementById('facebookUrl').value.trim() || null,
+      instagram_url: document.getElementById('instagramUrl').value.trim() || null,
+      pen_name: document.getElementById('penName').value.trim() || null,
+      blood_group: document.getElementById('bloodGroup').value || null,
+      blood_donate_available: bloodAvail
+    };
+
+    const btn = document.getElementById('submitBtn');
+    const origText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span>নিবন্ধন হচ্ছে...</span>';
+
+    try {
+      let artistCode = '';
+
+      if (appState.isDemoMode) {
+        const randNum = Math.floor(Math.random() * 899 + 100);
+        artistCode = `KV-${randNum}`;
+      } else {
+        if (!appState.sb) throw new Error('Supabase সংযোগ পাওয়া যায়নি।');
+        const { data, error } = await appState.sb.rpc('public_register_artist', { p_payload: payload });
+        if (error) throw new Error(error.message || 'সার্ভারে সংযোগ সমস্যা হয়েছে।');
+        if (!data || data.success === false) {
+          throw new Error((data && data.message) || 'নিবন্ধন সম্পন্ন করা যায়নি।');
+        }
+        artistCode = data.artist_code || 'KV-NEW';
+      }
+
+      appState.lastArtistCode = artistCode;
+      renderArtistIdCard(artistCode, payload);
+
+      document.getElementById('formSection').classList.add('hidden');
+      document.getElementById('successSection').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      showFormError(err.message || 'দুঃখিত, কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = origText;
+    }
+  }
+
+  function renderArtistIdCard(artistCode, payload) {
+    const logoUrl = appState.branding.official_logo_url;
+    const sealUrl = appState.branding.official_seal_url;
+    const motto = appState.branding.literary_motto || 'শব্দের পরিপাটে, মনের আলাপন';
+
+    // Logo, Watermark & Official Seal
+    document.getElementById('cardLogoSlot').innerHTML = logoUrl
+      ? `<img src="${esc(logoUrl)}" alt="Logo" crossorigin="anonymous" onerror="this.parentElement.innerHTML=getInlineLogoSvg(32)" />`
+      : getInlineLogoSvg(32);
+
+    document.getElementById('cardMottoText').textContent = motto;
+
+    document.getElementById('cardWatermarkSlot').innerHTML = logoUrl
+      ? `<img src="${esc(logoUrl)}" alt="Watermark" crossorigin="anonymous" onerror="this.parentElement.innerHTML=getInlineWatermarkSvg()" />`
+      : getInlineWatermarkSvg();
+
+    document.getElementById('cardSealSlot').innerHTML = sealUrl
+      ? `<img src="${esc(sealUrl)}" alt="Official Seal" crossorigin="anonymous" onerror="this.parentElement.innerHTML=getInlineSealSvg()" />`
+      : getInlineSealSvg();
+
+    // Text Details
+    document.getElementById('cardArtistCode').textContent = artistCode;
+    document.getElementById('cardFullName').textContent = payload.full_name;
+
+    const penEl = document.getElementById('cardPenName');
+    if (payload.pen_name) {
+      penEl.textContent = `ছদ্মনাম: ${payload.pen_name}`;
+      penEl.classList.remove('hidden');
+    } else {
+      penEl.classList.add('hidden');
+    }
+
+    const deptsRow = document.getElementById('cardDeptsRow');
+    deptsRow.innerHTML = '<strong>বিভাগ:</strong> ' + payload.departments
+      .map(name => `<span class="card-dept-pill">${esc(name)}</span>`)
+      .join(' ');
+
+    document.getElementById('cardProfession').textContent = payload.profession || '—';
+    const bloodLabel = payload.blood_group
+      ? `${payload.blood_group}${payload.blood_donate_available ? ' (১৮+ রক্তদাতা ✓)' : ''}`
+      : 'উল্লেখ নেই';
+    document.getElementById('cardBlood').textContent = bloodLabel;
+    document.getElementById('cardPhone').textContent = payload.phone || '—';
+    document.getElementById('cardAddress').textContent = payload.current_address || '—';
+
+    const now = new Date();
+    document.getElementById('cardRegTime').textContent =
+      `${now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} • ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}`;
+
+    // Real QR Code with Safe Fallback
+    const qrSlot = document.getElementById('cardQrSlot');
+    qrSlot.innerHTML = '';
+    try {
+      if (window.QRCode && typeof window.QRCode === 'function') {
+        new window.QRCode(qrSlot, {
+          text: `KothaVerse Artist | ${artistCode} | ${payload.full_name}`,
+          width: 66,
+          height: 66,
+          colorDark: '#0B1938',
+          colorLight: '#FFFFFF'
+        });
+      } else {
+        qrSlot.textContent = artistCode;
+      }
+    } catch (_) {
+      qrSlot.textContent = artistCode;
+    }
+  }
+
+  async function downloadArtistCard(format) {
+    const el = document.getElementById('artistIdCardEl');
+    if (!el) return;
+
+    if (!window.html2canvas || typeof window.html2canvas !== 'function') {
+      alert('ডাউনলোড লাইব্রেরি লোড হয়নি। অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।');
+      return;
+    }
+
+    const btnId = format === 'png' ? 'btnDownloadPng' : 'btnDownloadJpg';
+    const btn = document.getElementById(btnId);
+    const oldText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'তৈরি হচ্ছে...';
+
+    try {
+      const canvas = await window.html2canvas(el, {
+        scale: 2,
+        backgroundColor: '#FFFFFF',
+        useCORS: true,
+        logging: false
+      });
+      const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+      const link = document.createElement('a');
+      link.download = `KothaVerse_ID_${appState.lastArtistCode}.${format}`;
+      link.href = canvas.toDataURL(mime, 0.95);
+      link.click();
+    } catch (err) {
+      showFormError('কার্ড ডাউনলোড করা যায়নি: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldText;
+    }
+  }
+
+  function resetToNewRegistration() {
+    document.getElementById('registrationForm').reset();
+    appState.selectedDeptIds.clear();
+    appState.selectedDeptNames.clear();
+    clearFormError();
+    renderDeptChips();
+    updateBloodEligibility();
+    updateProgress();
+    document.getElementById('successSection').classList.add('hidden');
+    document.getElementById('formSection').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // =========================================================================
+  // 8. SAFE DOM BOOT
+  // =========================================================================
+  function initApp() {
+    // 1. Start independent live clock immediately
+    startLiveClock();
+
+    // 2. Render inline SVG branding immediately so UI looks crisp offline too
+    applyBranding();
+
+    // 3. Wire up form events
+    const form = document.getElementById('registrationForm');
+    if (form) form.addEventListener('submit', handleFormSubmit);
+
+    const dobInput = document.getElementById('dob');
+    if (dobInput) {
+      dobInput.addEventListener('change', () => { updateBloodEligibility(); updateProgress(); });
+      dobInput.addEventListener('input', () => { updateBloodEligibility(); updateProgress(); });
+    }
+
+    ['fullName', 'profession', 'phone', 'currentAddress', 'email', 'bloodGroup'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', updateProgress);
+    });
+
+    document.getElementById('btnDownloadJpg')?.addEventListener('click', () => downloadArtistCard('jpg'));
+    document.getElementById('btnDownloadPng')?.addEventListener('click', () => downloadArtistCard('png'));
+    document.getElementById('btnNewReg')?.addEventListener('click', resetToNewRegistration);
+
+    updateBloodEligibility();
+    updateProgress();
+    safeRenderIcons();
+
+    // 4. Initialize Supabase safely & load dynamic admin data (wait briefly for deferred CDN script if needed)
+    const bootRemote = () => {
+      initSupabaseClient();
+      loadBranding();
+      loadDepartments();
+    };
+    if (SUPABASE_URL.includes('YOUR_PROJECT_ID') || (window.supabase && typeof window.supabase.createClient === 'function')) {
+      bootRemote();
+    } else {
+      setTimeout(bootRemote, 350);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
+</script>
+</body>
+</html>

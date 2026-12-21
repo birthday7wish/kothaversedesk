@@ -1451,6 +1451,9 @@
 <button class="nav-btn admin-only hidden" data-tab="agreements" onclick="openTab('agreements'); loadPanelMembers(); loadAgreements();">
   <i data-lucide="file-signature" style="color:#3B49DF;"></i><span>Agreements</span>
 </button>
+<button class="nav-btn admin-only hidden" data-tab="controlCenter" onclick="openTab('controlCenter'); loadControlCenter('radar');">
+  <i data-lucide="shield-alert" style="color:#B91C1C;"></i><span>Control Center</span>
+</button>
       <button class="nav-item hidden" id="adminNavBtn" data-tab="admin" onclick="openTab('admin')"><span class="nav-item-left"><i data-lucide="shield-check" style="color:var(--navy);"></i> Admin</span></button>
     </nav>
 
@@ -1879,6 +1882,24 @@
     </div>
   </div>
   <div class="row-list" id="agreementsList"></div>
+</section>
+<section id="tab-controlCenter" class="tab-panel hidden">
+  <div class="sec-head">
+    <span class="sec-title serif"><span class="ic ic-crimson"><i data-lucide="shield-alert"></i></span> Admin Control Center &amp; Radar</span>
+    <div class="flex gap-1 flex-wrap">
+      <button class="btn btn-ghost btn-sm" onclick="loadControlCenter(ccActiveSub)"><i data-lucide="refresh-cw"></i> Refresh</button>
+    </div>
+  </div>
+
+  <div class="flex gap-1 flex-wrap" style="margin-bottom:0.85rem;">
+    <button class="btn btn-sm cc-sub-btn" data-sub="radar" onclick="loadControlCenter('radar')">Radar &amp; Bottlenecks</button>
+    <button class="btn btn-sm cc-sub-btn" data-sub="activity" onclick="loadControlCenter('activity')">Activity &amp; Scorecard</button>
+    <button class="btn btn-sm cc-sub-btn" data-sub="sessions" onclick="loadControlCenter('sessions')">Sessions &amp; Security</button>
+    <button class="btn btn-sm cc-sub-btn" data-sub="switches" onclick="loadControlCenter('switches')">Kill-Switches &amp; Handover</button>
+    <button class="btn btn-sm cc-sub-btn" data-sub="bin" onclick="loadControlCenter('bin')">Recycle Bin (30d)</button>
+  </div>
+
+  <div id="ccBody"></div>
 </section>
 
 <!-- SETUP / EDIT AGREEMENT PROFILE MODAL (portal_users) -->
@@ -2525,24 +2546,44 @@
 
   async function handleLogin(e) {
     e.preventDefault();
-    const btn = document.getElementById('loginBtn'); const msg = document.getElementById('loginMsg');
-    btn.disabled = true; msg.textContent = '';
+    const btn = document.getElementById('loginBtn');
+    const msg = document.getElementById('loginMsg');
+    const uname = document.getElementById('loginUsername').value.trim();
+    btn.disabled = true;
+    msg.textContent = '';
+
     try {
+      const lg = await rpc('public_check_login_guard', { p_identifier: uname }).catch(() => ({ allowed: true }));
+      if (lg && lg.allowed === false) {
+        msg.textContent = lg.message || 'Too many failed attempts. Try later.';
+        return;
+      }
+
       const res = await rpc('verify_portal_login', {
-        p_username: document.getElementById('loginUsername').value.trim(),
+        p_username: uname,
         p_password: document.getElementById('loginPassword').value
       });
-      if (!res.success) msg.textContent = res.message || 'Invalid credentials';
-      else {
-        state.token = res.token; state.user = res.user;
+
+      if (!res.success) {
+        await rpc('public_record_login_failure', { p_identifier: uname }).catch(() => {});
+        msg.textContent = res.message || 'Invalid credentials';
+      } else {
+        await rpc('public_clear_login_failure', { p_identifier: uname }).catch(() => {});
+        state.token = res.token;
+        state.user = res.user;
         sessionStorage.setItem('kv_portal_token', res.token);
         await enterPortal();
       }
-    } catch (err) { msg.textContent = err.message; }
-    finally { btn.disabled = false; }
+    } catch (err) {
+      await rpc('public_record_login_failure', { p_identifier: uname }).catch(() => {});
+      msg.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   async function handleLogout() {
+    if (window._kvSessTimer) { clearInterval(window._kvSessTimer); window._kvSessTimer = null; }
     try { if (state.token) await rpc('portal_logout', { p_token: state.token }); } catch (_) {}
     sessionStorage.removeItem('kv_portal_token');
     state.token = null; state.user = null;
@@ -2561,6 +2602,7 @@
     document.getElementById('ltrDate').value = new Date().toISOString().slice(0, 10);
     document.getElementById('ltrSignName').value = state.user.full_name || '';
 
+    startSessionGuard(); // Fresh login + page refresh du'totei Force Logout active rakhbe
     await refreshAllData();
     openTab('dashboard');
   }
@@ -2617,7 +2659,7 @@
   function openTab(tabName) {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
     document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-    document.querySelectorAll('.nav-item, .dock-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+    document.querySelectorAll('.nav-item, .nav-btn, .dock-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
     const m = tabMeta[tabName] || tabMeta.dashboard;
     document.getElementById('pageHeaderTitle').textContent = m.title;
     const ic = document.getElementById('pageHeaderIcon');
@@ -3397,14 +3439,16 @@
       state.allDeptNames.filter(d => d.id !== gid).map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
   }
 
-  function checkSelectedArtistsWarning() {
+  async function checkSelectedArtistsWarning() {
     const ids = [...document.getElementById('taskArtistIds').selectedOptions].map(o => o.value);
     const warnings = [];
-    ids.forEach(id => {
-      const a = state.taskDeptMembers.find(x => x.id === id); if (!a) return;
+    for (const id of ids) {
+      const a = state.taskDeptMembers.find(x => x.id === id); if (!a) continue;
       if (a.availability_status !== 'Active') warnings.push(`<strong>${esc(a.full_name)}</strong> বর্তমানে <strong>${esc(a.availability_status)}</strong>${a.private_note?` (${esc(a.private_note)})`:''}`);
       else if (a.workload_status === 'Busy' || a.active_tasks >= 3) warnings.push(`<strong>${esc(a.full_name)}</strong>-এর হাতে <strong>${a.active_tasks}টি Active কাজ</strong> আছে (Busy)`);
-    });
+      const ov = await checkArtistOverload(id);
+      if (ov && ov.overloaded && ov.warning) warnings.push(`<strong>${esc(a.full_name)}:</strong> ${esc(ov.warning)}`);
+    }
     const box = document.getElementById('artistBusyWarning');
     if (warnings.length) { box.innerHTML = `<i data-lucide="alert-triangle"></i><div>${warnings.join('<br/>')}</div>`; box.classList.remove('hidden'); renderIcons(); }
     else box.classList.add('hidden');
@@ -3550,6 +3594,7 @@
   }
   function downloadMonthlyReportExcel() {
     const r = state.currentMonthlyReport; if (!r) return;
+    logSensitiveAccess('EXCEL_EXPORT', `Exported Monthly Report Excel (${r.month})`);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(r.departments || []), 'Departments');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(r.top_artists || []), 'Top_Artists');
@@ -3831,7 +3876,7 @@
     toast('Auto-filled!');
   }
 
-  async function handleSaveArtist(e) {
+async function handleSaveArtist(e) {
     e.preventDefault();
     const deptIds = [...document.querySelectorAll('.art-dept-chk:checked')].map(c => c.value);
     const payload = {
@@ -3845,6 +3890,7 @@
       last_blood_donated_date: document.getElementById('artLastDonated').value || null, availability_status: document.getElementById('artAvailStatus').value,
       private_note: document.getElementById('artPrivateNote').value.trim()
     };
+    if (await checkArtistDuplicateBeforeSave(payload.phone, payload.instagram_url, payload.id)) return;
     try {
       const res = await rpc('api_save_artist', { p_token: state.token, p_payload: payload });
       toast(`Saved (${res.artist_code})!`); closeModal('artistModal'); await refreshAllData();
@@ -3858,6 +3904,7 @@
   }
 
   function exportArtistsBackup() {
+    logSensitiveAccess('EXCEL_EXPORT', `Exported ${state.artists.length} artists backup Excel`);
     const rows = state.artists.map(a => ({
       ID: a.artist_code, Name: a.full_name, Pen_Name: a.pen_name||'', Departments: (a.departments||[]).join(', '),
       Profession: a.profession, DOB: a.dob, Age: a.age, Address: a.current_address||'', Phone: a.phone,
@@ -4074,6 +4121,7 @@
   }
 
   function downloadSheetExcel() {
+    logSensitiveAccess('EXCEL_EXPORT', 'Exported Tasks Sheet Excel');
     const mode = document.getElementById('sheetNameMode').value;
     const rows = getFilteredSheetTasks().map((t, i) => ({
       Sl: i + 1,
@@ -4267,6 +4315,7 @@
   // BLOOD DONORS (18+), DIGITAL SIGNATURE & ADMIN VAULT
   // =========================================================================
   async function loadBloodDonors() {
+    logSensitiveAccess('BLOOD_18_VIEW', `Searched Blood 18+ (Group: ${document.getElementById('bloodGroupSearch').value || 'All'}, City: ${document.getElementById('bloodCitySearch').value.trim() || 'All'})`);
     try {
       const donors = await rpc('api_get_blood_donors', {
         p_token: state.token,
@@ -4513,15 +4562,28 @@
 
   async function submitHandover(e) {
     e.preventDefault();
-    await rpc('handover_group_head', {
-      p_token: state.token,
-      p_group_id: document.getElementById('hoGroup').value,
-      p_old_head_id: document.getElementById('hoOld').value,
-      p_new_head_id: document.getElementById('hoNew').value
-    });
-    closeModal('miniModal');
-    toast('Handover done!');
-    await refreshAllData();
+    const gid = document.getElementById('hoGroup').value;
+    const oldId = document.getElementById('hoOld').value;
+    const newId = document.getElementById('hoNew').value;
+    if (oldId === newId) return toast('Old ar New Head ek-i jon hote parbe na.');
+    try {
+      await rpc('api_create_handover_snapshot', {
+        p_token: state.token,
+        p_group_id: gid,
+        p_from_head_id: oldId,
+        p_to_head_id: newId,
+        p_notes: 'Department Head Handover'
+      });
+      await rpc('handover_group_head', {
+        p_token: state.token,
+        p_group_id: gid,
+        p_old_head_id: oldId,
+        p_new_head_id: newId
+      });
+      closeModal('miniModal');
+      toast('Handover done & Audit Snapshot locked!');
+      await refreshAllData();
+    } catch (err) { toast(err.message); }
   }
   let kvSplashTimers = [];
   let kvSplashInterval = null;
@@ -5153,6 +5215,379 @@
 
     kvSplashTimers.push(setTimeout(dismissSplash, 10000));
   });
+  // =========================================================================
+  // ADMIN CONTROL CENTER, RADAR, SESSIONS, KILL-SWITCH & GUARDS
+  // =========================================================================
+  let ccActiveSub = 'radar';
+  let ccSessionKey = sessionStorage.getItem('kv_session_key') || ('S-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9));
+  sessionStorage.setItem('kv_session_key', ccSessionKey);
+
+  function ccDevicePayload() {
+    const ua = navigator.userAgent || '';
+    const os = /Android/i.test(ua) ? 'Android' : (/iPhone|iPad/i.test(ua) ? 'iOS' : (/Windows/i.test(ua) ? 'Windows' : (/Mac/i.test(ua) ? 'macOS' : 'Linux')));
+    const br = /Edg\//i.test(ua) ? 'Edge' : (/Chrome\//i.test(ua) ? 'Chrome' : (/Firefox\//i.test(ua) ? 'Firefox' : (/Safari\//i.test(ua) ? 'Safari' : 'Browser')));
+    return { os, browser: br, screen: `${screen.width}x${screen.height}` };
+  }
+
+  function ccFmt(ts) {
+    if (!ts) return 'Never';
+    return new Date(ts).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
+  }
+
+  // --- 1. Session Registration & Live Force-Logout Watcher ---
+  async function startSessionGuard() {
+    if (!state || !state.user || !state.user.id) return;
+    let devId = localStorage.getItem('kv_portal_dev_id');
+    if (!devId) { devId = 'KV-DEV-' + Math.random().toString(36).slice(2, 10).toUpperCase(); localStorage.setItem('kv_portal_dev_id', devId); }
+    try {
+      const reg = await rpc('api_register_session', {
+        p_user_id: state.user.id,
+        p_session_key: ccSessionKey,
+        p_device_id: devId,
+        p_device_info: ccDevicePayload()
+      });
+      if (reg && reg.ok === false) {
+        alert(reg.message || 'Access paused by Admin.');
+        if (typeof handleLogout === 'function') handleLogout(); else location.reload();
+        return;
+      }
+    } catch { /* non-blocking */ }
+
+    if (window._kvSessTimer) clearInterval(window._kvSessTimer);
+    window._kvSessTimer = setInterval(async () => {
+      if (!state || !state.user || !state.user.id) return;
+      try {
+        const chk = await rpc('api_verify_session', { p_user_id: state.user.id, p_session_key: ccSessionKey });
+        if (chk && chk.valid === false) {
+          clearInterval(window._kvSessTimer);
+          alert(chk.reason || 'Logged out by Admin.');
+          if (typeof handleLogout === 'function') handleLogout(); else location.reload();
+        }
+      } catch { /* ignore network hiccup */ }
+    }, 45000);
+  }
+
+  // --- 2. Silent Sensitive Data Access Logger (Hook into Blood 18+, Phone Copy, Export) ---
+  function logSensitiveAccess(type, summary) {
+    if (!state || !state.user) return;
+    rpc('api_log_sensitive_access', {
+      p_user_id: state.user.id,
+      p_actor_name: state.user.full_name || state.user.username || 'User',
+      p_access_type: type,
+      p_target_summary: summary,
+      p_device_info: ccDevicePayload()
+    }).catch(() => {});
+  }
+
+  // --- 3. Overload & Artist Duplicate Guards (Portal Users never blocked on phone) ---
+  async function checkArtistOverload(artistId) {
+    if (!artistId) return null;
+    try {
+      const r = await rpc('api_check_task_overload', { p_token: state.token, p_artist_id: artistId });
+      if (r && r.overloaded) toast(r.warning);
+      return r;
+    } catch { return null; }
+  }
+
+  async function checkArtistDuplicateBeforeSave(phone, ig, excludeId = null) {
+    try {
+      const r = await rpc('api_check_artist_duplicate', { p_phone: phone, p_instagram: ig || null, p_exclude_id: excludeId });
+      if (r && r.duplicate) { toast(r.message); return true; }
+    } catch {}
+    return false;
+  }
+
+  // --- 4. Mass-Delete Guard (5+ items requires typing DELETE + logs to Admin) ---
+  async function guardMassDelete(count, entityName, note = '') {
+    if (count < 5) return confirm(`${count}-ta ${entityName} delete korben?`);
+    const typed = prompt(`Mass-Delete Protection: Apni ekbare ${count}-ta ${entityName} delete korte jacchen!\nConfirm korte boro hater "DELETE" likhun:`);
+    if (typed !== 'DELETE') { toast('Mass delete cancelled.'); return false; }
+    try { await rpc('api_log_mass_delete', { p_token: state.token, p_entity: entityName, p_count: count, p_note: note }); } catch {}
+    return true;
+  }
+
+  // --- 5. Control Center Sub-Tabs Renderer ---
+  async function loadControlCenter(sub = 'radar') {
+    ccActiveSub = sub;
+    document.querySelectorAll('.cc-sub-btn').forEach(b => {
+      const on = b.dataset.sub === sub;
+      b.classList.toggle('btn-gold', on);
+      b.classList.toggle('btn-ghost', !on);
+    });
+    const host = document.getElementById('ccBody');
+    if (!host) return;
+    host.innerHTML = '<div class="row-item text-sm text-muted">Loading Control Center data...</div>';
+
+    try {
+      if (sub === 'radar') {
+        const d = await rpc('api_get_control_radar', { p_token: state.token, p_inactive_days: 45, p_silent_days: 5 });
+        host.innerHTML = `
+          <h4 class="serif" style="margin:0.4rem 0;">Ongoing Edition Progress</h4>
+          <div class="row-list" style="margin-bottom:1rem;">
+            ${(d.editions || []).length ? d.editions.map(ed => `
+              <div class="row-item" style="flex-direction:column; align-items:stretch; gap:0.45rem;">
+                <div class="flex justify-between items-center">
+                  <strong class="serif">${esc(ed.edition)}</strong>
+                  <span class="pill p-indigo">${ed.completed}/${ed.total} (${ed.percent}%)</span>
+                </div>
+                <div style="height:8px; background:#E5E7EB; border-radius:99px; overflow:hidden;">
+                  <div style="width:${ed.percent}%; height:100%; background:linear-gradient(90deg,#0A1931,#D4AF37);"></div>
+                </div>
+                <div class="flex gap-1 flex-wrap text-xs text-muted">
+                  ${(ed.departments || []).map(dp => `<span class="pill p-gold">${esc(dp.dept_name)}: ${dp.percent}%</span>`).join('')}
+                </div>
+              </div>
+            `).join('') : '<div class="row-item text-xs text-muted">Kono active Edition task nei.</div>'}
+          </div>
+
+          <h4 class="serif" style="margin:0.4rem 0;">Department Bottleneck Tracker</h4>
+          <div class="row-list" style="margin-bottom:1rem;">
+            ${(d.bottlenecks || []).map(b => `
+              <div class="row-item" style="--row-color:${b.incoming_stuck_48h > 0 ? 'var(--crimson)' : 'var(--indigo)'}; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+                <div><strong>${esc(b.dept_name)}</strong> <span class="text-xs text-muted">• Active: ${b.active_tasks} • Avg Complete: ${b.avg_completion_hrs ?? '—'} hrs</span></div>
+                <div class="flex gap-1">
+                  <span class="pill p-gold">Incoming: ${b.incoming_total}</span>
+                  ${b.incoming_stuck_48h > 0 ? `<span class="pill p-crimson">Stuck 48h+: ${b.incoming_stuck_48h}</span>` : '<span class="pill p-emerald">SLA OK</span>'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <h4 class="serif" style="margin:0.4rem 0;">Handoff SLA Escalation (24h–48h+) &amp; Ghost Tasks (7d+)</h4>
+          <div class="row-list" style="margin-bottom:1rem;">
+            ${(d.handoff_sla || []).map(h => {
+              const ph = String(h.to_head_phone || '').replace(/[^0-9]/g, '').slice(-10);
+              const msg = `Nomoskar, "${h.title}" (${h.from_dept} -> ${h.to_dept}) ${h.hours_stuck} ghonta dhore Incoming-e atke ache. Please check korun.`;
+              return `
+                <div class="row-item" style="--row-color:var(--crimson); justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+                  <div class="text-xs"><strong>${esc(h.title)}</strong> (${esc(h.from_dept)} → ${esc(h.to_dept)}) • <span style="color:var(--crimson); font-weight:700;">${h.hours_stuck} hrs (${esc(h.severity)})</span></div>
+                  ${ph.length === 10 ? `<a class="btn btn-emerald btn-sm" target="_blank" href="https://wa.me/91${ph}?text=${encodeURIComponent(msg)}">Ping Head WA</a>` : ''}
+                </div>`;
+            }).join('')}
+            ${(d.ghost_tasks || []).map(g => `
+              <div class="row-item" style="--row-color:var(--gold); justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+                <div class="text-xs"><strong>Ghost Task:</strong> ${esc(g.title)} ${g.work_id ? `(${esc(g.work_id)})` : ''} • ${esc(g.status)} • <strong>${g.stale_days} din no update</strong> • Artist: ${esc(g.artist_name || '—')}</div>
+              </div>
+            `).join('')}
+            ${!(d.handoff_sla || []).length && !(d.ghost_tasks || []).length ? '<div class="row-item text-xs text-muted">Kono SLA escalation ba Ghost task nei.</div>' : ''}
+          </div>
+
+          <h4 class="serif" style="margin:0.4rem 0;">Inactivity (45d+) &amp; Drop-off Risk Artists (1-Click WA)</h4>
+          <div class="row-list">
+            ${(d.dropoff_artists || []).map(a => {
+              const ph = String(a.phone || '').replace(/[^0-9]/g, '').slice(-10);
+              const msg = `Nomoskar ${a.full_name}, KothaVerse theke bolchi. Apnar recent task-gulo niye kono osubidha hochhe ki? Janaben please.`;
+              return `
+                <div class="row-item" style="--row-color:var(--crimson); justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+                  <div class="text-xs"><strong>${esc(a.full_name)}</strong> (${esc(a.artist_code)}) • <span class="pill p-crimson">Overdue: ${a.overdue_cnt} | Revision: ${a.rev_cnt}</span></div>
+                  ${ph.length === 10 ? `<a class="btn btn-emerald btn-sm" target="_blank" href="https://wa.me/91${ph}?text=${encodeURIComponent(msg)}">WA Follow-up</a>` : ''}
+                </div>`;
+            }).join('')}
+            ${(d.inactive_artists || []).map(a => {
+              const ph = String(a.phone || '').replace(/[^0-9]/g, '').slice(-10);
+              const msg = `Nomoskar ${a.full_name}, onek din KothaVerse-e apnar notun kaj dekha jayni (${a.inactive_days} din). Sob bhalo ache to? Notun edition-e thakben?`;
+              return `
+                <div class="row-item" style="--row-color:var(--gold); justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+                  <div class="text-xs"><strong>${esc(a.full_name)}</strong> (${esc(a.artist_code)}) • Inactive: <strong>${a.inactive_days} din</strong> • Status: ${esc(a.availability_status || 'Active')}</div>
+                  ${ph.length === 10 ? `<a class="btn btn-emerald btn-sm" target="_blank" href="https://wa.me/91${ph}?text=${encodeURIComponent(msg)}">WA Check-in</a>` : ''}
+                </div>`;
+            }).join('')}
+            ${!(d.dropoff_artists || []).length && !(d.inactive_artists || []).length ? '<div class="row-item text-xs text-muted">Kono inactive ba drop-off risk artist nei.</div>' : ''}
+          </div>`;
+      }
+
+      else if (sub === 'activity') {
+        const [radar, score] = await Promise.all([
+          rpc('api_get_control_radar', { p_token: state.token, p_inactive_days: 45, p_silent_days: 5 }),
+          rpc('api_get_head_scorecard', { p_token: state.token, p_days: 30 })
+        ]);
+        host.innerHTML = `
+          <h4 class="serif" style="margin:0.4rem 0;">Silent Head / Panel Alert (5+ Din Inactive)</h4>
+          <div class="row-list" style="margin-bottom:1rem;">
+            ${(radar.silent_heads || []).length ? radar.silent_heads.map(u => `
+              <div class="row-item" style="--row-color:var(--crimson); justify-content:space-between; flex-wrap:wrap;">
+                <div class="text-xs"><strong>${esc(u.full_name)}</strong> (${esc(u.role)})${u.department_name ? ` • ${esc(u.department_name)}` : ''}</div>
+                <span class="pill p-crimson">${u.silent_days >= 999 ? 'No activity yet' : `${u.silent_days} din silent`}</span>
+              </div>
+            `).join('') : '<div class="row-item text-xs text-muted">Sob Dept Head o Admin active achen.</div>'}
+          </div>
+
+          <h4 class="serif" style="margin:0.4rem 0;">Dept Head Monthly Scorecard (Last 30 Days)</h4>
+          <div style="overflow-x:auto; margin-bottom:1rem; background:#fff; border:1px solid var(--line); border-radius:8px;">
+            <table style="width:100%; border-collapse:collapse; font-size:0.8rem;">
+              <thead><tr style="background:#0A1931; color:#D4AF37; text-align:left;">
+                <th style="padding:8px;">Head Name</th><th style="padding:8px;">Dept</th><th style="padding:8px;">Tasks</th><th style="padding:8px;">On-Time %</th><th style="padding:8px;">Revision %</th><th style="padding:8px;">Avg Accept (h)</th>
+              </tr></thead>
+              <tbody>
+                ${(score || []).map(s => `
+                  <tr style="border-top:1px solid var(--line);">
+                    <td style="padding:7px;"><strong>${esc(s.full_name)}</strong></td>
+                    <td style="padding:7px;">${esc(s.departments)}</td>
+                    <td style="padding:7px;">${s.completed_tasks}/${s.total_tasks}</td>
+                    <td style="padding:7px; color:var(--emerald); font-weight:700;">${s.on_time_pct}%</td>
+                    <td style="padding:7px; color:${s.revision_pct > 25 ? 'var(--crimson)' : 'inherit'};">${s.revision_pct}%</td>
+                    <td style="padding:7px;">${s.avg_accept_hrs ?? '—'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <h4 class="serif" style="margin:0.4rem 0;">Live Admin &amp; Dept Head Activity Timeline</h4>
+          <div class="row-list">
+            ${(radar.activity || []).map(l => `
+              <div class="row-item" style="justify-content:space-between; flex-wrap:wrap; gap:0.4rem;">
+                <div class="text-xs"><strong>${esc(l.actor_name)}</strong> <span class="pill p-indigo">${esc(l.actor_role)}</span> → <strong>${esc(l.action)}</strong> (${esc(l.entity_type || '—')})</div>
+                <span class="text-xs text-muted">${esc(ccFmt(l.created_at))}</span>
+              </div>
+            `).join('')}
+          </div>`;
+      }
+
+      else if (sub === 'sessions') {
+        const [sessions, alerts, sens] = await Promise.all([
+          rpc('api_get_sessions', { p_token: state.token }),
+          rpc('api_get_login_alerts', { p_token: state.token }),
+          rpc('api_get_sensitive_logs', { p_token: state.token, p_limit: 60 })
+        ]);
+        host.innerHTML = `
+          <h4 class="serif" style="margin:0.4rem 0;">Active Sessions &amp; 1-Click Force Logout</h4>
+          <div class="row-list" style="margin-bottom:1rem;">
+            ${(sessions || []).length ? sessions.map(s => {
+              const dev = s.device_info || {};
+              return `
+                <div class="row-item" style="--row-color:${s.is_active ? 'var(--emerald)' : '#94A3B8'}; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+                  <div class="text-xs">
+                    <strong>${esc(s.full_name)}</strong> (${esc(s.role)}) <span class="pill ${s.is_active ? 'p-emerald' : 'p-crimson'}">${s.is_active ? 'Active' : 'Revoked'}</span><br/>
+                    IP: <strong>${esc(s.ip_address || '—')}</strong>${s.ip_country ? ` (${esc(s.ip_country)})` : ''} • ${esc(dev.os || '')} / ${esc(dev.browser || '')} • Last seen: ${esc(ccFmt(s.last_seen_at))}
+                  </div>
+                  ${s.is_active ? `<button class="btn btn-crimson btn-sm" onclick="doForceLogout('${s.user_id}', '${esc(s.full_name)}')">Force Logout</button>` : ''}
+                </div>`;
+            }).join('') : '<div class="row-item text-xs text-muted">Ekhono kono session record hoyni.</div>'}
+          </div>
+
+          <h4 class="serif" style="margin:0.4rem 0;">Failed Login &amp; Brute-Force Alerts</h4>
+          <div class="row-list" style="margin-bottom:1rem;">
+            ${(alerts || []).length ? alerts.map(a => `
+              <div class="row-item" style="--row-color:var(--crimson); justify-content:space-between; flex-wrap:wrap;">
+                <div class="text-xs">ID: <strong>${esc(a.identifier)}</strong> • IP: <strong>${esc(a.ip_address)}</strong> • Failed: ${a.failed_count}x</div>
+                <span class="pill p-crimson">${a.locked_until ? 'Locked till ' + ccFmt(a.locked_until) : 'Warning'}</span>
+              </div>
+            `).join('') : '<div class="row-item text-xs text-muted">Kono suspect failed login attempt nei.</div>'}
+          </div>
+
+          <h4 class="serif" style="margin:0.4rem 0;">Sensitive Data Access Log (Blood 18+, Phone Copy, Exports)</h4>
+          <div class="row-list">
+            ${(sens || []).length ? sens.map(x => `
+              <div class="row-item" style="justify-content:space-between; flex-wrap:wrap;">
+                <div class="text-xs"><strong>${esc(x.actor_name)}</strong> • <span class="pill p-gold">${esc(x.access_type)}</span> • ${esc(x.target_summary)} • IP: ${esc(x.ip_address || '—')}</div>
+                <span class="text-xs text-muted">${esc(ccFmt(x.created_at))}</span>
+              </div>
+            `).join('') : '<div class="row-item text-xs text-muted">Kono sensitive access record nei.</div>'}
+          </div>`;
+      }
+
+      else if (sub === 'switches') {
+        const [sw, snaps] = await Promise.all([
+          rpc('api_get_kill_switches', { p_token: state.token }),
+          rpc('api_get_handover_snapshots', { p_token: state.token })
+        ]);
+        const labels = {
+          public_registration: 'Public Artist Registration Form',
+          agreement_signing: 'Agreement Signing Portal (agreement.html)',
+          dept_head_portal: 'All Department Head Portal Access'
+        };
+        host.innerHTML = `
+          <h4 class="serif" style="margin:0.4rem 0;">Global Feature Kill-Switches (Instant Freeze)</h4>
+          <div class="row-list" style="margin-bottom:1rem;">
+            ${(sw.switches || []).map(s => `
+              <div class="row-item" style="--row-color:${s.is_paused ? 'var(--crimson)' : 'var(--emerald)'}; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+                <div class="text-xs"><strong>${esc(labels[s.switch_key] || s.switch_key)}</strong> • <span class="pill ${s.is_paused ? 'p-crimson' : 'p-emerald'}">${s.is_paused ? 'PAUSED' : 'LIVE'}</span></div>
+                <button class="btn ${s.is_paused ? 'btn-emerald' : 'btn-crimson'} btn-sm" onclick="toggleKillSwitch('${esc(s.switch_key)}', ${!s.is_paused})">${s.is_paused ? 'Resume' : 'Pause Now'}</button>
+              </div>
+            `).join('')}
+          </div>
+
+          <h4 class="serif" style="margin:0.4rem 0;">Per-User Access Freeze (Same-Phone Multi-Admin Safe)</h4>
+          <div class="row-list" style="margin-bottom:1rem;">
+            ${(sw.users || []).map(u => `
+              <div class="row-item" style="--row-color:${u.access_paused ? 'var(--crimson)' : 'var(--indigo)'}; justify-content:space-between; flex-wrap:wrap;">
+                <div class="text-xs"><strong>${esc(u.full_name)}</strong> (${esc(u.role)}) • ${esc(u.phone || '—')}</div>
+                <button class="btn ${u.access_paused ? 'btn-emerald' : 'btn-ghost'} btn-sm" onclick="toggleUserPause('${u.id}', ${!u.access_paused})">${u.access_paused ? 'Unfreeze' : 'Pause Access'}</button>
+              </div>
+            `).join('')}
+          </div>
+
+          <h4 class="serif" style="margin:0.4rem 0;">Locked Handover Audit Snapshots</h4>
+          <div class="row-list">
+            ${(snaps || []).length ? snaps.map(sn => {
+              const sd = sn.snapshot_data || {};
+              return `
+                <div class="row-item" style="flex-direction:column; align-items:stretch; gap:0.25rem;">
+                  <div class="flex justify-between flex-wrap text-xs">
+                    <strong>${esc(sn.dept_name)}: ${esc(sn.from_head_name)} → ${esc(sn.to_head_name)}</strong>
+                    <span class="text-muted">${esc(ccFmt(sn.created_at))}</span>
+                  </div>
+                  <div class="text-xs text-muted">Locked Snapshot: Pending Tasks (${(sd.pending_tasks || []).length}) • Incoming (${(sd.incoming_handoffs || []).length}) • Active Artists (${(sd.active_artists || []).length})${sn.notes ? ` • Note: ${esc(sn.notes)}` : ''}</div>
+                </div>`;
+            }).join('') : '<div class="row-item text-xs text-muted">Ekhono kono department handover snapshot nei.</div>'}
+          </div>`;
+      }
+
+      else if (sub === 'bin') {
+        const bin = await rpc('api_get_recycle_bin', { p_token: state.token });
+        host.innerHTML = `
+          <h4 class="serif" style="margin:0.4rem 0;">Deleted Artists (30-Day Restore)</h4>
+          <div class="row-list" style="margin-bottom:1rem;">
+            ${(bin.artists || []).length ? bin.artists.map(a => `
+              <div class="row-item" style="justify-content:space-between; flex-wrap:wrap;">
+                <div class="text-xs"><strong>${esc(a.name)}</strong> (${esc(a.code || '—')}) • ${esc(a.phone || '')} • <strong>${a.days_left} din baki</strong></div>
+                <button class="btn btn-emerald btn-sm" onclick="restoreBinItem('artist', '${a.id}')">Restore</button>
+              </div>
+            `).join('') : '<div class="row-item text-xs text-muted">Deleted artist nei.</div>'}
+          </div>
+
+          <h4 class="serif" style="margin:0.4rem 0;">Deleted Tasks (30-Day Restore)</h4>
+          <div class="row-list">
+            ${(bin.tasks || []).length ? bin.tasks.map(t => `
+              <div class="row-item" style="justify-content:space-between; flex-wrap:wrap;">
+                <div class="text-xs"><strong>${esc(t.title)}</strong> (${esc(t.status)}) • <strong>${t.days_left} din baki</strong></div>
+                <button class="btn btn-emerald btn-sm" onclick="restoreBinItem('task', '${t.id}')">Restore</button>
+              </div>
+            `).join('') : '<div class="row-item text-xs text-muted">Deleted task nei.</div>'}
+          </div>`;
+      }
+      renderIcons();
+    } catch (err) {
+      host.innerHTML = `<div class="row-item text-sm" style="color:var(--crimson);">${esc(err.message)}</div>`;
+    }
+  }
+
+  async function doForceLogout(userId, name) {
+    if (!confirm(`${name}-ke ekhoni Force Logout korben?`)) return;
+    await rpc('api_force_logout', { p_token: state.token, p_user_id: userId, p_reason: 'Admin Force Logout' });
+    toast(`${name} Force Logged Out!`);
+    loadControlCenter('sessions');
+  }
+
+  async function toggleKillSwitch(key, paused) {
+    const reason = paused ? (prompt('Pause reason (optional):') || 'Paused by Admin') : null;
+    await rpc('api_set_kill_switch', { p_token: state.token, p_key: key, p_paused: paused, p_reason: reason });
+    toast(`${key}: ${paused ? 'PAUSED' : 'RESUMED'}`);
+    loadControlCenter('switches');
+  }
+
+  async function toggleUserPause(userId, paused) {
+    await rpc('api_toggle_user_pause', { p_token: state.token, p_user_id: userId, p_paused: paused });
+    toast(paused ? 'User access paused & logged out.' : 'User access restored.');
+    loadControlCenter('switches');
+  }
+
+  async function restoreBinItem(entity, id) {
+    await rpc('api_restore_from_bin', { p_token: state.token, p_entity: entity, p_id: id });
+    toast('Restored successfully!');
+    loadControlCenter('bin');
+  }
 
   window.addEventListener('DOMContentLoaded', initApp);
 </script>

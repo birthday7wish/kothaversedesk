@@ -1713,13 +1713,24 @@ function triggerRoyalPdfPrint(html) {
     ]).then(openPrint);
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
-    startClock();
-    collectTelemetry();
-    if (IS_DEMO) document.getElementById('demoBanner').classList.remove('hidden');
-    const idParam = new URLSearchParams(window.location.search).get('id');
-    if (idParam) document.getElementById('inpMemberId').value = idParam.trim().toUpperCase();
-  });
+  window.addEventListener('DOMContentLoaded', async () => {
+  startClock();
+  collectTelemetry();
+  if (IS_DEMO) {
+    document.getElementById('demoBanner').classList.remove('hidden');
+  } else {
+    try {
+      const sw = await rpc('public_is_feature_paused', { p_key: 'agreement_signing' });
+      if (sw && sw.paused) {
+        showAlert('loginAlert', sw.reason || 'Agreement portal temporarily paused by Admin.');
+        document.getElementById('btnVerify').disabled = true;
+        return;
+      }
+    } catch {}
+  }
+  const idParam = new URLSearchParams(window.location.search).get('id');
+  if (idParam) document.getElementById('inpMemberId').value = idParam.trim().toUpperCase();
+});
 </script>
 </body>
 </html>

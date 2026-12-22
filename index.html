@@ -2544,6 +2544,15 @@
     <button class="dock-btn" data-tab="sheets" onclick="openTab('sheets')"><i data-lucide="printer"></i><span>Sheet</span></button>
     <button class="dock-btn" data-tab="blood" onclick="openTab('blood')"><i data-lucide="droplets"></i><span>Blood</span></button>
     <button class="dock-btn hidden" id="lettersDockBtn" data-tab="letters" onclick="openTab('letters')"><i data-lucide="file-signature"></i><span>Letter</span></button>
+    <button class="nav-btn admin-only hidden" data-tab="panelMembers" onclick="openTab('panelMembers'); loadPanelMembers();">
+  <i data-lucide="user-cog" style="color:#0D9488;"></i><span>Panel Members</span>
+</button>
+<button class="nav-btn admin-only hidden" data-tab="agreements" onclick="openTab('agreements'); loadPanelMembers(); loadAgreements();">
+  <i data-lucide="file-signature" style="color:#3B49DF;"></i><span>Agreements</span>
+</button>
+<button class="nav-btn admin-only hidden" data-tab="controlCenter" onclick="openTab('controlCenter'); loadControlCenter('radar');">
+  <i data-lucide="shield-alert" style="color:#B91C1C;"></i><span>Control Center</span>
+</button>
     <button class="dock-btn hidden" id="adminDockBtn" data-tab="admin" onclick="openTab('admin')"><i data-lucide="shield-check"></i><span>Admin</span></button>
   </nav>
 </div>

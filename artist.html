@@ -1624,6 +1624,90 @@
   // =========================================================================
   // 8. SAFE DOM BOOT
   // =========================================================================
+ function showRegistrationPausedNotice(reason) {
+    if (document.getElementById('kvRegPausedBanner')) return;
+    const rawMsg = String(reason || 'নতুন শিল্পী নিবন্ধন সাময়িকভাবে স্থগিত রাখা হয়েছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন।');
+    const safeMsg = (typeof esc === 'function')
+      ? esc(rawMsg)
+      : rawMsg.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const banner = document.createElement('div');
+    banner.id = 'kvRegPausedBanner';
+    banner.style.cssText = [
+      'max-width:520px',
+      'margin:1.25rem auto',
+      'padding:1.5rem 1.25rem',
+      'background:#FAF8F3',
+      'border:2px solid #D4AF37',
+      'border-top:5px solid #0A1931',
+      'border-radius:12px',
+      'text-align:center',
+      'color:#0A1931',
+      "font-family:'Noto Serif Bengali','Hind Siliguri',sans-serif",
+      'box-shadow:0 10px 28px rgba(10,25,49,0.12)'
+    ].join(';');
+
+    banner.innerHTML = `
+      <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:#FEECEC;color:#B91C1C;border:1px solid #FCA5A5;font-size:0.75rem;font-weight:700;margin-bottom:0.65rem;">
+        REGISTRATION PAUSED
+      </div>
+      <h3 style="margin:0 0 0.45rem;font-size:1.18rem;color:#0A1931;">নিবন্ধন সাময়িকভাবে বন্ধ আছে</h3>
+      <p style="margin:0;font-size:0.92rem;line-height:1.65;color:#334155;">${safeMsg}</p>
+    `;
+
+    const form = document.getElementById('registrationForm');
+    if (form && form.parentElement) {
+      form.querySelectorAll('input, select, textarea, button').forEach(el => { el.disabled = true; });
+      form.style.display = 'none';
+      form.parentElement.insertBefore(banner, form);
+    } else {
+      document.body.prepend(banner);
+    }
+  }
+
+  async function checkRegistrationKillSwitch() {
+    if (typeof SUPABASE_URL === 'string' && SUPABASE_URL.includes('YOUR_PROJECT_ID')) {
+      return false;
+    }
+
+    let sw = null;
+    try {
+      const client =
+        (typeof sb !== 'undefined' && sb && typeof sb.rpc === 'function' && sb) ||
+        (typeof supabaseClient !== 'undefined' && supabaseClient && typeof supabaseClient.rpc === 'function' && supabaseClient) ||
+        (typeof appState !== 'undefined' && appState?.supabase && typeof appState.supabase.rpc === 'function' && appState.supabase) ||
+        null;
+
+      if (typeof rpc === 'function') {
+        sw = await rpc('public_is_feature_paused', { p_key: 'public_registration' });
+      } else if (client) {
+        const { data, error } = await client.rpc('public_is_feature_paused', { p_key: 'public_registration' });
+        if (!error) sw = data;
+      } else if (typeof SUPABASE_URL === 'string' && SUPABASE_URL && typeof SUPABASE_ANON_KEY === 'string' && SUPABASE_ANON_KEY) {
+        const resp = await fetch(`${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/rpc/public_is_feature_paused`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+          },
+          body: JSON.stringify({ p_key: 'public_registration' })
+        });
+        if (resp.ok) sw = await resp.json();
+      }
+    } catch (_) {
+      return false;
+    }
+
+    if (sw && sw.paused) {
+      window._kvRegPaused = true;
+      showRegistrationPausedNotice(sw.reason);
+      return true;
+    }
+    window._kvRegPaused = false;
+    return false;
+  }
+
   function initApp() {
     // 1. Start independent live clock immediately
     startLiveClock();
@@ -1633,7 +1717,15 @@
 
     // 3. Wire up form events
     const form = document.getElementById('registrationForm');
-    if (form) form.addEventListener('submit', handleFormSubmit);
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        if (window._kvRegPaused) {
+          e.preventDefault();
+          return;
+        }
+        return handleFormSubmit(e);
+      });
+    }
 
     const dobInput = document.getElementById('dob');
     if (dobInput) {
@@ -1654,12 +1746,14 @@
     updateProgress();
     safeRenderIcons();
 
-    // 4. Initialize Supabase safely & load dynamic admin data (wait briefly for deferred CDN script if needed)
-    const bootRemote = () => {
+    // 4. Initialize Supabase safely, keep branding live, & check Kill-Switch before loading departments
+    const bootRemote = async () => {
       initSupabaseClient();
       loadBranding();
-      loadDepartments();
+      const paused = await checkRegistrationKillSwitch();
+      if (!paused) loadDepartments();
     };
+
     if (SUPABASE_URL.includes('YOUR_PROJECT_ID') || (window.supabase && typeof window.supabase.createClient === 'function')) {
       bootRemote();
     } else {
